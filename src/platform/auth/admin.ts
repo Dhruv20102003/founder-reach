@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { parseServerEnv } from "@/platform/config/env";
+import { getAuthConfig } from "@/platform/config/env";
 
 export const ADMIN_COOKIE_NAME = "founder_reach_admin";
 
@@ -82,7 +82,7 @@ export function getAdminAuthSecrets(): {
   adminPassword: string;
   hourlyCap: number;
 } {
-  const env = parseServerEnv();
+  const env = getAuthConfig();
   return {
     cookieSecret: env.AUTH_COOKIE_SECRET,
     adminPassword: env.ADMIN_PASSWORD,
