@@ -1,10 +1,15 @@
-export default function PeoplePlaceholderPage() {
-  return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-semibold text-slate-900">Ranked People</h1>
-      <p className="mt-2 text-sm text-slate-600">
-        Ranked founders and profile details will be built in Phase 4.
-      </p>
-    </section>
-  );
+import { RankedPeopleView } from "@/components/matching/RankedPeopleView";
+import { listRankedMatches } from "@/modules/matching";
+import { findExistingWorkspaceId } from "@/platform/auth/workspace-session";
+
+export const dynamic = "force-dynamic";
+
+export default async function PeoplePage() {
+  const workspaceId = await findExistingWorkspaceId();
+  const initialData = await listRankedMatches(workspaceId, {
+    page: 1,
+    pageSize: 20,
+  });
+
+  return <RankedPeopleView initialData={initialData} />;
 }

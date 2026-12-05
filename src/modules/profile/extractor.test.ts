@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { NoopLlmProvider } from "@/platform/ai/openai-compatible";
-import type { LlmProvider } from "@/platform/ai/provider";
+import { LlmProviderError, type LlmProvider } from "@/platform/ai/provider";
 import { RateLimitError } from "@/platform/errors";
 import { extractFactsFromCvText } from "./extractor";
 import { ingestCvPdf } from "./service";
@@ -70,6 +70,30 @@ describe("CV fact extraction & AI fallback", () => {
     expect(res.usedAi).toBe(true);
     expect(res.facts).toHaveLength(2);
     expect(capturedUserPrompt.match(/<\/UNTRUSTED_CV_TEXT>/g)).toHaveLength(1);
+  });
+
+  it("handles 429 rate-limit errors with a clear message and local fallback", async () => {
+    const rateLimitedProvider: LlmProvider = {
+      id: "mock",
+      modelName: "mock-model",
+      isConfigured: () => true,
+      completeJson: vi
+        .fn()
+        .mockRejectedValue(
+          new LlmProviderError("Rate limit exceeded", { status: 429 })
+        ),
+    };
+
+    const res = await extractFactsFromCvText(
+      "Built TypeScript and PostgreSQL services",
+      rateLimitedProvider
+    );
+    expect(res.usedAi).toBe(false);
+    expect(res.fallbackReason).toContain("429");
+    expect(res.facts.map((f) => f.value)).toEqual([
+      "TypeScript",
+      "PostgreSQL",
+    ]);
   });
 
   it("enforces AI daily quota during CV upload", async () => {

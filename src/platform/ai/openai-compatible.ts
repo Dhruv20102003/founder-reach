@@ -2,10 +2,11 @@ import OpenAI from "openai";
 import type { AiEnv } from "@/platform/config/env";
 import { getAiConfig } from "@/platform/config/env";
 import { logger } from "@/platform/logging/logger";
-import type {
-  LlmJsonCompletionInput,
-  LlmJsonCompletionResult,
-  LlmProvider,
+import {
+  LlmProviderError,
+  type LlmJsonCompletionInput,
+  type LlmJsonCompletionResult,
+  type LlmProvider,
 } from "./provider";
 
 function isLocalOllamaUrl(baseUrl: string): boolean {
@@ -30,7 +31,7 @@ export class NoopLlmProvider implements LlmProvider {
   }
 
   async completeJson(): Promise<LlmJsonCompletionResult> {
-    throw new Error("AI provider is not configured");
+    throw new LlmProviderError("AI provider is not configured");
   }
 }
 
@@ -61,25 +62,42 @@ export class OpenAiCompatibleLlmProvider implements LlmProvider {
   async completeJson(
     input: LlmJsonCompletionInput
   ): Promise<LlmJsonCompletionResult> {
-    const completion = await this.client.chat.completions.create({
-      model: this.modelName,
-      temperature: input.temperature ?? 0.2,
-      max_tokens: input.maxTokens ?? 900,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: input.systemPrompt },
-        { role: "user", content: input.userPrompt },
-      ],
-    });
+    try {
+      const completion = await this.client.chat.completions.create({
+        model: this.modelName,
+        temperature: input.temperature ?? 0.2,
+        max_tokens: input.maxTokens ?? 900,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: input.systemPrompt },
+          { role: "user", content: input.userPrompt },
+        ],
+      });
 
-    const content = completion.choices[0]?.message?.content?.trim() ?? "";
-    if (!content) {
-      throw new Error("AI provider returned an empty response");
+      const content = completion.choices[0]?.message?.content?.trim() ?? "";
+      if (!content) {
+        throw new LlmProviderError("AI provider returned an empty response");
+      }
+      return {
+        rawJsonText: content,
+        model: this.modelName,
+      };
+    } catch (error) {
+      if (error instanceof LlmProviderError) {
+        throw error;
+      }
+      const status =
+        typeof error === "object" && error !== null && "status" in error
+          ? Number((error as { status?: unknown }).status)
+          : undefined;
+      const isRateLimit = status === 429;
+      const message = isRateLimit
+        ? "AI provider rate limit exceeded (429)."
+        : error instanceof Error
+          ? error.message
+          : "AI provider call failed";
+      throw new LlmProviderError(message, { status, isRateLimit });
     }
-    return {
-      rawJsonText: content,
-      model: this.modelName,
-    };
   }
 }
 

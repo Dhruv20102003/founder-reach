@@ -10,6 +10,21 @@ export interface LlmJsonCompletionResult {
   model: string;
 }
 
+export class LlmProviderError extends Error {
+  readonly status?: number;
+  readonly isRateLimit: boolean;
+
+  constructor(
+    message: string,
+    options: { status?: number; isRateLimit?: boolean } = {}
+  ) {
+    super(message);
+    this.name = "LlmProviderError";
+    this.status = options.status;
+    this.isRateLimit = Boolean(options.isRateLimit || options.status === 429);
+  }
+}
+
 export interface LlmProvider {
   readonly id: string;
   readonly modelName: string;

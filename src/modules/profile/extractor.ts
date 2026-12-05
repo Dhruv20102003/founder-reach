@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { LlmProvider } from "@/platform/ai/provider";
+import { LlmProviderError, type LlmProvider } from "@/platform/ai/provider";
 import { cvFactTypeSchema, type CvExtractableFactType } from "./types";
 
 export interface ExtractedCvFact {
@@ -129,12 +129,15 @@ export async function extractFactsFromCvText(
       facts: deduplicateFacts(validated.data.facts),
       usedAi: true,
     };
-  } catch {
+  } catch (error) {
+    const isRateLimit =
+      error instanceof LlmProviderError && error.isRateLimit;
     return {
       facts: extractFallbackFactsFromCvText(cvText),
       usedAi: false,
-      fallbackReason:
-        "AI extraction timed out or failed; used local fallback. Please review and add facts manually.",
+      fallbackReason: isRateLimit
+        ? "The AI provider rate-limited this request (429). Used local skill fallback instead — review and add missing facts manually, or try again shortly."
+        : "AI extraction timed out or failed; used local fallback. Please review and add facts manually.",
     };
   }
 }
