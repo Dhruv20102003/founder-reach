@@ -1,11 +1,15 @@
-export default function AdminPlaceholderPage() {
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { EMAIL_STATUSES } from "@/modules/directory";
+import { isAdminAuthenticated } from "@/platform/auth/admin";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminPage() {
+  const initialAuthenticated = await isAdminAuthenticated();
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-semibold text-slate-900">Admin Directory</h1>
-      <p className="mt-2 text-sm text-slate-600">
-        Password-protected CSV import and company/founder CRUD will be built in
-        Phase 2.
-      </p>
-    </section>
+    <AdminDashboard
+      initialAuthenticated={initialAuthenticated}
+      emailStatuses={[...EMAIL_STATUSES]}
+    />
   );
 }

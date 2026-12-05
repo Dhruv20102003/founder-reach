@@ -17,7 +17,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "directory:import": "tsx scripts/import-csv.ts",
+    "directory:check-mx": "tsx scripts/check-mx.ts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
