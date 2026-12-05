@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/platform/auth/admin";
+import { ConfigError } from "@/platform/config/env";
 import {
   AppError,
   RateLimitError,
@@ -29,6 +30,13 @@ export function handleApiError(error: unknown): NextResponse {
     return NextResponse.json(
       { error: error.message, code: error.code },
       { status: error.statusCode }
+    );
+  }
+
+  if (error instanceof ConfigError) {
+    return NextResponse.json(
+      { error: error.message, code: "CONFIG_ERROR" },
+      { status: 503 }
     );
   }
 

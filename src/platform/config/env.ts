@@ -51,9 +51,23 @@ const aiEnvSchema = z.object({
   AI_DAILY_USER_CAP: z.coerce.number().int().positive().default(25),
 });
 
+const mailEnvSchema = z.object({
+  TEST_RECIPIENT_EMAIL: z
+    .string()
+    .email("TEST_RECIPIENT_EMAIL must be a valid email address"),
+  GMAIL_SMTP_USER: z.string().trim().min(1, "GMAIL_SMTP_USER is required"),
+  GMAIL_SMTP_APP_PASSWORD: z
+    .string()
+    .trim()
+    .min(1, "GMAIL_SMTP_APP_PASSWORD is required"),
+  TEST_SEND_DAILY_GLOBAL_CAP: z.coerce.number().int().positive().default(20),
+  TEST_SEND_PER_USER_DAILY_CAP: z.coerce.number().int().positive().default(5),
+});
+
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 export type AuthEnv = z.infer<typeof authEnvSchema>;
 export type AiEnv = z.infer<typeof aiEnvSchema>;
+export type MailEnv = z.infer<typeof mailEnvSchema>;
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -103,6 +117,12 @@ export function getAiConfig(
     AI_BASE_URL: raw.AI_BASE_URL?.trim() || "https://api.groq.com/openai/v1",
     AI_MODEL: raw.AI_MODEL?.trim() || "llama-3.3-70b-versatile",
   });
+}
+
+export function getMailConfig(
+  raw: Record<string, string | undefined> = process.env
+): MailEnv {
+  return parseWithSchema(mailEnvSchema, raw);
 }
 
 export function getDatabaseUrl(

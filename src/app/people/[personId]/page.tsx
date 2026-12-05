@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { DraftAndTestSendPanel } from "@/components/outreach/DraftAndTestSendPanel";
 import { getFounderProfileDetail } from "@/modules/matching";
+import { getLatestPersonDraft } from "@/modules/outreach";
 import { findExistingWorkspaceId } from "@/platform/auth/workspace-session";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +36,10 @@ export default async function FounderProfilePage({
   } catch {
     notFound();
   }
+
+  const initialDraft = workspaceId
+    ? await getLatestPersonDraft(workspaceId, personId)
+    : null;
 
   const experienceItems = splitDisplayList(detail.personExperience);
   const educationItems = splitDisplayList(detail.personEducation);
@@ -292,18 +298,13 @@ export default async function FounderProfilePage({
         </section>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Step 3 of 4
-        </p>
-        <h2 className="mt-1 text-lg font-semibold text-slate-900">
-          Draft & Test Send
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Personalised 80–130 word email drafting, fact attribution panel, and
-          allow-listed test send will be added in Phase 5.
-        </p>
-      </section>
+      <DraftAndTestSendPanel
+        personId={detail.personId}
+        founderName={detail.personName}
+        companyName={detail.companyName}
+        initialDraft={initialDraft}
+        lowOverlap={detail.reasons.length === 0}
+      />
     </div>
   );
 }
