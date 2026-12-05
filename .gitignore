@@ -17,6 +17,8 @@
 # Environment & secrets
 .env
 .env*.local
+.env*
+!.env.example
 
 # Real directory data (never commit user/real CSVs)
 /data/*.csv
@@ -35,6 +37,3 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
-
-.vercel
-.env*
