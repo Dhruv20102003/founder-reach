@@ -1,0 +1,37 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js
+/.next/
+/out/
+/build
+
+# Testing & coverage
+/coverage
+/playwright-report/
+/test-results/
+/blob-report/
+
+# Environment & secrets
+.env
+.env*.local
+
+# Real directory data (never commit user/real CSVs)
+/data/*.csv
+!/data/template.csv
+!/data/sample-directory.csv
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
