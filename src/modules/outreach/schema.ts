@@ -6,7 +6,7 @@ import {
   pgTable,
   text,
   timestamp,
-  uniqueIndex,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { workspaces } from "@/platform/db/tables";
@@ -51,7 +51,7 @@ export const drafts = pgTable(
       table.createdAt
     ),
     // Supports composite FK from outreach(last_draft_id, workspace_id, person_id)
-    uniqueIndex("drafts_id_ws_person_uidx").on(
+    unique("drafts_id_ws_person_uniq").on(
       table.id,
       table.workspaceId,
       table.personId

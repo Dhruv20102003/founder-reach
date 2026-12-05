@@ -1,5 +1,5 @@
 {
-  "id": "607f5ebb-d7c3-40e7-9f6b-f36d74d422ce",
+  "id": "b57ebaa2-f70c-43dd-87e9-5d6de9f0efbe",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -893,33 +893,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "drafts_id_ws_person_uidx": {
-          "name": "drafts_id_ws_person_uidx",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "person_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -951,7 +924,17 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "drafts_id_ws_person_uniq": {
+          "name": "drafts_id_ws_person_uniq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "workspace_id",
+            "person_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

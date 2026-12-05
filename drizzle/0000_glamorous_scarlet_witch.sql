@@ -94,7 +94,8 @@ CREATE TABLE "drafts" (
 	"generator" "draft_generator" NOT NULL,
 	"edited" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "drafts_id_ws_person_uniq" UNIQUE("id","workspace_id","person_id")
 );
 --> statement-breakpoint
 CREATE TABLE "outreach" (
@@ -148,7 +149,6 @@ CREATE INDEX "profile_facts_ws_profile_idx" ON "profile_facts" USING btree ("wor
 CREATE INDEX "profile_facts_ws_confirmed_idx" ON "profile_facts" USING btree ("workspace_id","confirmed");--> statement-breakpoint
 CREATE UNIQUE INDEX "profiles_workspace_uidx" ON "profiles" USING btree ("workspace_id");--> statement-breakpoint
 CREATE INDEX "drafts_ws_person_idx" ON "drafts" USING btree ("workspace_id","person_id","created_at");--> statement-breakpoint
-CREATE UNIQUE INDEX "drafts_id_ws_person_uidx" ON "drafts" USING btree ("id","workspace_id","person_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "outreach_ws_person_campaign_uidx" ON "outreach" USING btree ("workspace_id","person_id","campaign_type");--> statement-breakpoint
 CREATE INDEX "outreach_ws_stage_followup_idx" ON "outreach" USING btree ("workspace_id","current_stage","follow_up_date");--> statement-breakpoint
 CREATE INDEX "outreach_events_ws_outreach_idx" ON "outreach_events" USING btree ("workspace_id","outreach_id","created_at");
