@@ -1,10 +1,20 @@
-export default function TrackerPlaceholderPage() {
+import { TrackerView } from "@/components/tracking/TrackerView";
+import { OUTREACH_STAGES, listTrackedOutreach } from "@/modules/tracking";
+import { findExistingWorkspaceId } from "@/platform/auth/workspace-session";
+
+export const dynamic = "force-dynamic";
+
+export default async function TrackerPage() {
+  const workspaceId = await findExistingWorkspaceId();
+  const initialData = await listTrackedOutreach(workspaceId, {
+    page: 1,
+    pageSize: 20,
+  });
+
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-semibold text-slate-900">Outreach Tracker</h1>
-      <p className="mt-2 text-sm text-slate-600">
-        Pipeline stages, notes, and event history will be built in Phase 6.
-      </p>
-    </section>
+    <TrackerView
+      initialData={initialData}
+      stages={[...OUTREACH_STAGES]}
+    />
   );
 }
