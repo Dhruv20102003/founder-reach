@@ -85,7 +85,7 @@ export default function AboutPage() {
       </section>
 
       {/* Main editorial sections */}
-      <div className="fr-container space-y-12 pb-6 sm:space-y-16">
+      <div className="fr-container space-y-12 pb-12 sm:space-y-16 sm:pb-16">
         <Reveal>
           <section aria-labelledby="about-what-heading" className="max-w-3xl space-y-3">
             <h2

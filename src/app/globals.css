@@ -21,8 +21,38 @@
   --blue-200: #b4bee6;
   --blue-100: #e4e8f8;
   --blue-50: #f4f6fd;
-  --on-navy-body: rgba(255, 255, 255, 0.92);
-  --on-navy-muted: rgba(255, 255, 255, 0.74);
+  --band-navy: #0e1b40;
+  --band-fade: linear-gradient(
+    to bottom,
+    #ffffff 0%,
+    #f9fafc 4%,
+    #f0f3f9 8%,
+    #e4e9f2 12%,
+    #d8deeb 16%,
+    #cad1e2 20%,
+    #bcc5d9 24%,
+    #acb6d0 28%,
+    #9ba6c4 32%,
+    #8995b7 36%,
+    #7785ab 40%,
+    #68769e 44%,
+    #586791 48%,
+    #4a5986 52%,
+    #3f4d7a 56%,
+    #32406e 60%,
+    #293763 64%,
+    #22305b 68%,
+    #1c2954 72%,
+    #16234c 76%,
+    #142048 80%,
+    #111e44 84%,
+    #0f1a40 88%,
+    #0e1a3f 92%,
+    #0e1a40 96%,
+    #0e1b40 100%
+  );
+  --on-navy-body: rgba(255, 255, 255, 0.9);
+  --on-navy-muted: rgba(255, 255, 255, 0.72);
   --on-navy-border: rgba(255, 255, 255, 0.16);
   --border-hairline: #e6e8f0;
   --danger: #b91c1c;
@@ -199,41 +229,16 @@ body {
   overflow: hidden;
 }
 
-/* Static seamless white -> navy closing band (fade completes before text starts) */
-.fr-closing-band {
-  position: relative;
-  background: linear-gradient(
-    to bottom,
-    var(--bg-page) 0px,
-    var(--blue-50) 36px,
-    var(--blue-100) 78px,
-    var(--blue-200) 124px,
-    var(--blue-400) 168px,
-    var(--blue-700) 204px,
-    var(--navy-700) 232px,
-    var(--navy-800) 280px,
-    var(--navy-900) 440px,
-    var(--navy-900) 100%
-  );
-  color: var(--on-navy-body);
+/* Static closing band: dedicated exact fade element directly above solid navy content */
+.fr-closing-fade {
+  width: 100%;
+  height: clamp(360px, 38vw, 560px);
+  background: var(--band-fade);
 }
 
-@media (min-width: 768px) {
-  .fr-closing-band {
-    background: linear-gradient(
-      to bottom,
-      var(--bg-page) 0px,
-      var(--blue-50) 48px,
-      var(--blue-100) 104px,
-      var(--blue-200) 164px,
-      var(--blue-400) 222px,
-      var(--blue-700) 270px,
-      var(--navy-700) 306px,
-      var(--navy-800) 370px,
-      var(--navy-900) 560px,
-      var(--navy-900) 100%
-    );
-  }
+.fr-closing-content {
+  background-color: var(--band-navy);
+  color: var(--on-navy-body);
 }
 
 .fr-gradient-orb-a {

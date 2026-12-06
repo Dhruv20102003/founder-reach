@@ -63,7 +63,7 @@ export function FaqSection() {
     <section
       id="questions"
       aria-labelledby="questions-heading"
-      className="bg-[var(--bg-page)] pt-12 pb-6 sm:pt-20 sm:pb-10"
+      className="bg-[var(--bg-page)] pt-12 pb-14 sm:pt-20 sm:pb-20"
     >
       <div className="fr-container">
         <Reveal>

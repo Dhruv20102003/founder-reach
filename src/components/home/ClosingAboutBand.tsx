@@ -40,105 +40,106 @@ export function ClosingAboutBand({
   const methodologyUrl = process.env.NEXT_PUBLIC_METHODOLOGY_URL?.trim() || "";
 
   return (
-    <footer
-      aria-labelledby="closing-band-heading"
-      className="fr-closing-band pt-[240px] pb-14 sm:pt-[340px] sm:pb-16"
-    >
-      <div className="fr-container">
-        <Reveal>
-          <div className="mx-auto max-w-3xl text-center">
-            <h2
-              id="closing-band-heading"
-              className="font-display text-[clamp(2.5rem,5.5vw,4.25rem)] text-white"
-            >
-              Upload your CV and see who to write to.
-            </h2>
+    <footer aria-labelledby="closing-band-heading">
+      <div aria-hidden="true" className="fr-closing-fade" />
 
-            <div className="mt-8 flex justify-center">
-              <a
-                href={ctaHref}
-                className={cn(
-                  buttonVariants({ variant: "primary", size: "lg" }),
-                  "focus-visible:ring-offset-[var(--navy-900)]"
-                )}
+      <div className="fr-closing-content pt-10 pb-14 sm:pt-14 sm:pb-16">
+        <div className="fr-container">
+          <Reveal>
+            <div className="mx-auto max-w-3xl text-center">
+              <h2
+                id="closing-band-heading"
+                className="font-display text-[clamp(2.5rem,5.5vw,4.25rem)] text-white"
               >
-                <span>Get started</span>
-                <ArrowRight
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-[2px] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
-                />
-              </a>
-            </div>
-          </div>
-        </Reveal>
+                Upload your CV and see who to write to.
+              </h2>
 
-        <div className="mt-20 grid gap-8 md:mt-24 md:grid-cols-3 md:gap-10">
-          {ABOUT_COLUMNS.map((column, index) => (
-            <Reveal key={column.title} delayMs={index * 75}>
-              <div className="space-y-3">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
-                  {column.title}
-                </h3>
-                {"body" in column && column.body ? (
-                  <p className="text-sm leading-relaxed text-[var(--on-navy-muted)]">
-                    {column.body}
-                  </p>
-                ) : (
-                  <ul className="space-y-2 text-sm leading-relaxed text-[var(--on-navy-muted)]">
-                    {column.items?.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                )}
+              <div className="mt-8 flex justify-center">
+                <a
+                  href={ctaHref}
+                  className={cn(
+                    buttonVariants({ variant: "primary", size: "lg" }),
+                    "focus-visible:ring-offset-[var(--band-navy)]"
+                  )}
+                >
+                  <span>Get started</span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-[2px] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                  />
+                </a>
               </div>
-            </Reveal>
-          ))}
-        </div>
+            </div>
+          </Reveal>
 
-        <p className="mt-14 text-xs leading-relaxed text-[var(--on-navy-muted)]">
-          <strong className="font-medium text-white">Built with:</strong>{" "}
-          Next.js, TypeScript, PostgreSQL, Drizzle ORM, Tailwind CSS,
-          Nodemailer, unpdf, and an open-weight language model through an
-          OpenAI-compatible API.
-        </p>
+          <div className="mt-20 grid gap-8 md:mt-24 md:grid-cols-3 md:gap-10">
+            {ABOUT_COLUMNS.map((column, index) => (
+              <Reveal key={column.title} delayMs={index * 75}>
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
+                    {column.title}
+                  </h3>
+                  {"body" in column && column.body ? (
+                    <p className="text-sm leading-relaxed text-[var(--on-navy-muted)]">
+                      {column.body}
+                    </p>
+                  ) : (
+                    <ul className="space-y-2 text-sm leading-relaxed text-[var(--on-navy-muted)]">
+                      {column.items?.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </Reveal>
+            ))}
+          </div>
 
-        <div className="mt-10 border-t border-[var(--on-navy-border)] pt-7">
-          <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--on-navy-muted)]">
-            <span>Founder Reach · demonstration project</span>
+          <p className="mt-14 text-xs leading-relaxed text-[var(--on-navy-muted)]">
+            <strong className="font-medium text-white">Built with:</strong>{" "}
+            Next.js, TypeScript, PostgreSQL, Drizzle ORM, Tailwind CSS,
+            Nodemailer, unpdf, and an open-weight language model through an
+            OpenAI-compatible API.
+          </p>
 
-            <nav
-              aria-label="About and project links"
-              className="flex flex-wrap items-center gap-6"
-            >
-              <Link
-                href="/about"
-                className="inline-flex min-h-11 items-center text-[var(--on-navy-body)] underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy-900)] sm:min-h-0"
+          <div className="mt-10 border-t border-[var(--on-navy-border)] pt-7">
+            <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--on-navy-muted)]">
+              <span>Founder Reach · demonstration project</span>
+
+              <nav
+                aria-label="About and project links"
+                className="flex flex-wrap items-center gap-6"
               >
-                About
-              </Link>
-
-              {repoUrl && (
-                <a
-                  href={repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center text-[var(--on-navy-body)] underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy-900)] sm:min-h-0"
+                <Link
+                  href="/about"
+                  className="inline-flex min-h-11 items-center text-[var(--on-navy-body)] underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--band-navy)] sm:min-h-0"
                 >
-                  GitHub
-                </a>
-              )}
+                  About
+                </Link>
 
-              {methodologyUrl && (
-                <a
-                  href={methodologyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center text-[var(--on-navy-body)] underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy-900)] sm:min-h-0"
-                >
-                  Methodology
-                </a>
-              )}
-            </nav>
+                {repoUrl && (
+                  <a
+                    href={repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center text-[var(--on-navy-body)] underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--band-navy)] sm:min-h-0"
+                  >
+                    GitHub
+                  </a>
+                )}
+
+                {methodologyUrl && (
+                  <a
+                    href={methodologyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center text-[var(--on-navy-body)] underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--band-navy)] sm:min-h-0"
+                  >
+                    Methodology
+                  </a>
+                )}
+              </nav>
+            </div>
           </div>
         </div>
       </div>
