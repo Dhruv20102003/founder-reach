@@ -202,7 +202,7 @@ export async function generateGroundedDraft(params: {
           params.defaultAsk,
           correctionHint
         ),
-        maxTokens: 700,
+        maxTokens: 2048,
         temperature: 0.3,
       });
 
@@ -218,11 +218,17 @@ export async function generateGroundedDraft(params: {
     } catch (error) {
       const isRateLimit =
         error instanceof LlmProviderError && error.isRateLimit;
-      return createTemplateFallback(
-        isRateLimit
-          ? "The AI provider rate-limited this request (429). Used the grounded template instead."
-          : "AI draft generation failed; used the grounded template instead."
-      );
+      if (isRateLimit) {
+        return createTemplateFallback(
+          "The AI provider rate-limited this request (429). Used the grounded template instead."
+        );
+      }
+      if (attempt === 1) {
+        return createTemplateFallback(
+          "AI draft generation failed; used the grounded template instead."
+        );
+      }
+      correctionHint = "Ensure strict single-object JSON matching the schema.";
     }
   }
 

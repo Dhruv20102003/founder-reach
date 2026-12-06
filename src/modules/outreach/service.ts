@@ -10,7 +10,7 @@ import {
 } from "@/platform/config/env";
 import { NotFoundError, RateLimitError, ValidationError } from "@/platform/errors";
 import {
-  NodemailerGmailProvider,
+  createMailProvider,
   type MailProvider,
 } from "@/platform/mail/provider";
 import { generateGroundedDraft } from "./generator";
@@ -152,7 +152,7 @@ export async function sendTestEmailForPerson(
     parsed.data.campaignType
   );
 
-  const mailProvider = options.mailProvider ?? new NodemailerGmailProvider();
+  const mailProvider = options.mailProvider ?? createMailProvider();
 
   const quota = options.enforceTestSendQuota
     ? await options.enforceTestSendQuota()
@@ -161,8 +161,14 @@ export async function sendTestEmailForPerson(
           action: "test_send",
           clientKey: workspaceId,
           windowMs: ONE_DAY_MS,
-          maxPerClient: getMailConfig().TEST_SEND_PER_USER_DAILY_CAP,
-          maxGlobal: getMailConfig().TEST_SEND_DAILY_GLOBAL_CAP,
+          maxPerClient:
+            mailProvider.id === "mock"
+              ? 5
+              : getMailConfig().TEST_SEND_PER_USER_DAILY_CAP,
+          maxGlobal:
+            mailProvider.id === "mock"
+              ? 20
+              : getMailConfig().TEST_SEND_DAILY_GLOBAL_CAP,
         },
         getWorkspaceCookieSecret()
       );

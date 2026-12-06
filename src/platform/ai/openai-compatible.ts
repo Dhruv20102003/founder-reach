@@ -66,7 +66,7 @@ export class OpenAiCompatibleLlmProvider implements LlmProvider {
       const completion = await this.client.chat.completions.create({
         model: this.modelName,
         temperature: input.temperature ?? 0.2,
-        max_tokens: input.maxTokens ?? 900,
+        max_tokens: input.maxTokens ?? 2048,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: input.systemPrompt },

@@ -111,3 +111,38 @@ export class NodemailerGmailProvider implements MailProvider {
     };
   }
 }
+
+export class MockMailProvider implements MailProvider {
+  readonly id = "mock";
+  private readonly allowListedRecipient: string;
+
+  constructor(allowListedRecipient = "mock-test@example.com") {
+    this.allowListedRecipient = allowListedRecipient;
+  }
+
+  async sendTestEmail(
+    input: SendTestEmailInput
+  ): Promise<SendTestEmailResult> {
+    formatTestEmailEnvelope(this.allowListedRecipient, input);
+    logger.info("Mock test email recorded", {
+      intendedCompanyName: input.intendedCompanyName,
+    });
+    return {
+      messageId: `mock-${Date.now()}`,
+      sentAt: new Date().toISOString(),
+      isTest: true,
+    };
+  }
+}
+
+export function createMailProvider(): MailProvider {
+  if (
+    process.env.MAIL_PROVIDER === "mock" &&
+    process.env.NODE_ENV !== "production"
+  ) {
+    return new MockMailProvider(
+      process.env.TEST_RECIPIENT_EMAIL || "mock-test@example.com"
+    );
+  }
+  return new NodemailerGmailProvider();
+}

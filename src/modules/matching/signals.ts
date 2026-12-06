@@ -1,4 +1,4 @@
-import { parseNormalizedListTokens } from "@/modules/directory";
+import { parseNormalizedListTokens } from "@/platform/text/lists";
 import type {
   MatchingPersonCandidate,
   MatchingSignal,

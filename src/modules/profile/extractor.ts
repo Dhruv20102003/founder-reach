@@ -110,7 +110,7 @@ export async function extractFactsFromCvText(
     const completion = await provider.completeJson({
       systemPrompt: SYSTEM_PROMPT,
       userPrompt: `<UNTRUSTED_CV_TEXT>\n${safeCvText}\n</UNTRUSTED_CV_TEXT>`,
-      maxTokens: 900,
+      maxTokens: 2048,
       temperature: 0.1,
     });
 

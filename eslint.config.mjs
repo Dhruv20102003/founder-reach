@@ -64,6 +64,12 @@ const eslintConfig = [
     },
   },
   {
+    files: ["src/platform/db/schema.ts"],
+    rules: {
+      "no-restricted-imports": "off",
+    },
+  },
+  {
     ignores: [
       ".next/**",
       "out/**",
