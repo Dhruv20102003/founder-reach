@@ -12,6 +12,7 @@ interface HomeExperienceProps {
   aiConfigured: boolean;
   factTypes: FactType[];
   howItWorksSlot?: React.ReactNode;
+  afterFormSlot?: React.ReactNode;
 }
 
 export function HomeExperience({
@@ -19,6 +20,7 @@ export function HomeExperience({
   aiConfigured,
   factTypes,
   howItWorksSlot,
+  afterFormSlot,
 }: HomeExperienceProps) {
   const [profile, setProfile] = useState<ProfileDto | null>(initialProfile);
   const [sampleLoadCount, setSampleLoadCount] = useState(0);
@@ -97,10 +99,10 @@ export function HomeExperience({
 
   return (
     <div>
-      {/* Hero on soft layered CSS gradient panel */}
+      {/* Hero on soft layered CSS gradient panel with bottom fade into white */}
       <section
         aria-labelledby="hero-heading"
-        className="fr-gradient-panel -mt-16 pt-28 pb-20 sm:pt-36 sm:pb-28"
+        className="fr-gradient-panel -mt-16 pt-28 pb-36 sm:pt-36 sm:pb-52"
       >
         <div
           ref={orbALayerRef}
@@ -116,6 +118,7 @@ export function HomeExperience({
         >
           <div className="fr-gradient-orb-b" />
         </div>
+        <div aria-hidden="true" className="fr-hero-bottom-fade" />
 
         <div className="fr-container relative z-10">
           <div className="mx-auto max-w-3xl text-center">
@@ -161,7 +164,7 @@ export function HomeExperience({
       <section
         id="background-form"
         aria-label="Your background and preferences"
-        className="fr-section bg-[var(--bg-section)]"
+        className="fr-section fr-section-soft-tint"
       >
         <div className="fr-container">
           <div className="fr-form-container">
@@ -181,6 +184,8 @@ export function HomeExperience({
           </div>
         </div>
       </section>
+
+      {afterFormSlot}
     </div>
   );
 }

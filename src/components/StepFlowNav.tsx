@@ -49,6 +49,7 @@ export function StepFlowNav() {
 
   const activeStep = STEPS.find((s) => s.match(pathname));
   const isAdmin = pathname.startsWith("/admin");
+  const isAbout = pathname === "/about";
 
   return (
     <header
@@ -93,8 +94,20 @@ export function StepFlowNav() {
           })}
         </nav>
 
-        {/* Desktop quiet Admin link */}
-        <div className="hidden items-center md:flex">
+        {/* Desktop quiet About and Admin links */}
+        <div className="hidden items-center gap-1 md:flex">
+          <Link
+            href="/about"
+            aria-current={isAbout ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2",
+              isAbout
+                ? "text-[var(--accent)] underline underline-offset-4"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            )}
+          >
+            About
+          </Link>
           <Link
             href="/admin"
             aria-current={isAdmin ? "page" : undefined}
@@ -114,9 +127,11 @@ export function StepFlowNav() {
           <span className="rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-[var(--text-muted)] ring-1 ring-[var(--border-hairline)]">
             {isAdmin
               ? "Admin"
-              : activeStep
-                ? `Step ${activeStep.step} of 4`
-                : "Step 1 of 4"}
+              : isAbout
+                ? "About"
+                : activeStep
+                  ? `Step ${activeStep.step} of 4`
+                  : "Step 1 of 4"}
           </span>
           <button
             type="button"
@@ -164,11 +179,22 @@ export function StepFlowNav() {
               );
             })}
             <Link
+              href="/about"
+              aria-current={isAbout ? "page" : undefined}
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                "mt-1 flex min-h-11 items-center justify-between rounded-full border-t border-[var(--border-hairline)] px-4 pt-1 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
+                isAbout ? "text-[var(--accent)]" : "text-[var(--text-muted)]"
+              )}
+            >
+              <span>About</span>
+            </Link>
+            <Link
               href="/admin"
               aria-current={isAdmin ? "page" : undefined}
               onClick={() => setMobileOpen(false)}
               className={cn(
-                "mt-1 flex min-h-11 items-center justify-between rounded-full border-t border-[var(--border-hairline)] px-4 pt-1 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
+                "flex min-h-11 items-center justify-between rounded-full px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
                 isAdmin ? "text-[var(--accent)]" : "text-[var(--text-muted)]"
               )}
             >

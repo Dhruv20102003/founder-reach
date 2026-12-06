@@ -25,7 +25,7 @@ export function Marquee({
     <section
       aria-label={label}
       className={cn(
-        "overflow-x-clip border-b border-[var(--border-hairline)] bg-white py-9 sm:py-11",
+        "overflow-x-clip bg-[var(--bg-page)] py-9 sm:py-11",
         className
       )}
     >

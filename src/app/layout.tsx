@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Inter } from "next/font/google";
+import { SiteFooter } from "@/components/SiteFooter";
 import { StepFlowNav } from "@/components/StepFlowNav";
 import "./globals.css";
 
@@ -43,6 +44,7 @@ export default function RootLayout({
         </a>
         <StepFlowNav />
         <main id="main-content">{children}</main>
+        <SiteFooter />
       </body>
     </html>
   );

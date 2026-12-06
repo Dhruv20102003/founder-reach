@@ -5,11 +5,25 @@
   --bg-section: #f7f8fa;
   --text-primary: #0f1222;
   --text-muted: #5b6275;
-  --accent: #2f3cff;
+  --blue-accent: #2f3cff;
+  --accent: var(--blue-accent);
   --accent-hover: #222fe6;
   --accent-tint: #eef0ff;
   --accent-tint-text: #1f2ab8;
   --accent-ring: rgba(47, 60, 255, 0.32);
+  --navy-900: #0b1438;
+  --navy-800: #101c4d;
+  --navy-700: #162156;
+  --navy-600: #1e2a66;
+  --blue-700: #2e3c86;
+  --blue-400: #6f7ec4;
+  --blue-300: #8f9cd6;
+  --blue-200: #b4bee6;
+  --blue-100: #e4e8f8;
+  --blue-50: #f4f6fd;
+  --on-navy-body: rgba(255, 255, 255, 0.92);
+  --on-navy-muted: rgba(255, 255, 255, 0.74);
+  --on-navy-border: rgba(255, 255, 255, 0.16);
   --border-hairline: #e6e8f0;
   --danger: #b91c1c;
   --danger-border: #f3c4c4;
@@ -112,17 +126,126 @@ body {
   background: linear-gradient(155deg, #f4f6ff 0%, #f6f1ff 48%, #fff4ec 100%);
 }
 
+/* Smooth hero bottom fade into --bg-page so zero hard seam appears */
+.fr-hero-bottom-fade {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 180px;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.04) 14%,
+    rgba(255, 255, 255, 0.14) 30%,
+    rgba(255, 255, 255, 0.34) 48%,
+    rgba(255, 255, 255, 0.62) 68%,
+    rgba(255, 255, 255, 0.88) 86%,
+    var(--bg-page) 100%
+  );
+}
+
+@media (min-width: 768px) {
+  .fr-hero-bottom-fade {
+    height: 280px;
+  }
+}
+
+/* Faint vertical section tint that fades in/out strictly from white */
+.fr-section-soft-tint {
+  background: linear-gradient(
+    to bottom,
+    var(--bg-page) 0%,
+    rgba(244, 246, 253, 0.24) 8%,
+    rgba(244, 246, 253, 0.65) 18%,
+    var(--blue-50) 28%,
+    var(--blue-50) 72%,
+    rgba(244, 246, 253, 0.65) 82%,
+    rgba(244, 246, 253, 0.24) 92%,
+    var(--bg-page) 100%
+  );
+}
+
+/* FAQ card with soft bottom-right blue glow */
+.fr-faq-card {
+  background:
+    radial-gradient(
+      circle at 92% 94%,
+      var(--blue-100) 0%,
+      var(--blue-50) 28%,
+      rgba(255, 255, 255, 0) 64%
+    ),
+    var(--bg-page);
+  border-radius: 24px;
+  box-shadow: var(--shadow-soft);
+}
+
+/* Accordion smooth height + opacity expansion */
+.fr-accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease-out;
+}
+
+.fr-accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.fr-accordion-inner {
+  overflow: hidden;
+}
+
+/* Static seamless white -> navy closing band (fade completes before text starts) */
+.fr-closing-band {
+  position: relative;
+  background: linear-gradient(
+    to bottom,
+    var(--bg-page) 0px,
+    var(--blue-50) 36px,
+    var(--blue-100) 78px,
+    var(--blue-200) 124px,
+    var(--blue-400) 168px,
+    var(--blue-700) 204px,
+    var(--navy-700) 232px,
+    var(--navy-800) 280px,
+    var(--navy-900) 440px,
+    var(--navy-900) 100%
+  );
+  color: var(--on-navy-body);
+}
+
+@media (min-width: 768px) {
+  .fr-closing-band {
+    background: linear-gradient(
+      to bottom,
+      var(--bg-page) 0px,
+      var(--blue-50) 48px,
+      var(--blue-100) 104px,
+      var(--blue-200) 164px,
+      var(--blue-400) 222px,
+      var(--blue-700) 270px,
+      var(--navy-700) 306px,
+      var(--navy-800) 370px,
+      var(--navy-900) 560px,
+      var(--navy-900) 100%
+    );
+  }
+}
+
 .fr-gradient-orb-a {
   position: absolute;
-  inset: -18% auto auto -10%;
-  width: 68%;
-  height: 78%;
-  border-radius: 9999px;
+  inset: -24% auto auto -16%;
+  width: 78%;
+  height: 92%;
   background: radial-gradient(
-    circle at 40% 45%,
+    ellipse closest-side at 50% 50%,
     rgba(191, 207, 255, 0.72) 0%,
     rgba(216, 205, 255, 0.42) 48%,
-    rgba(255, 255, 255, 0) 76%
+    rgba(216, 205, 255, 0) 96%
   );
   pointer-events: none;
   will-change: transform;
@@ -131,15 +254,14 @@ body {
 
 .fr-gradient-orb-b {
   position: absolute;
-  inset: auto -12% -22% auto;
-  width: 66%;
-  height: 82%;
-  border-radius: 9999px;
+  inset: auto -18% -24% auto;
+  width: 76%;
+  height: 92%;
   background: radial-gradient(
-    circle at 60% 55%,
+    ellipse closest-side at 50% 50%,
     rgba(255, 214, 192, 0.72) 0%,
     rgba(232, 210, 255, 0.44) 50%,
-    rgba(255, 255, 255, 0) 78%
+    rgba(232, 210, 255, 0) 96%
   );
   pointer-events: none;
   will-change: transform;
@@ -325,9 +447,13 @@ body {
   }
 
   .fr-hover-lift,
-  .fr-reveal {
+  .fr-reveal,
+  .fr-accordion-panel {
     transition: none !important;
     transform: none !important;
+  }
+
+  .fr-reveal {
     opacity: 1 !important;
   }
 

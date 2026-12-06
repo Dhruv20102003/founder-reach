@@ -1,3 +1,4 @@
+import { FaqSection } from "@/components/home/FaqSection";
 import { HomeExperience } from "@/components/home/HomeExperience";
 import { HowItWorksStepper } from "@/components/home/HowItWorksStepper";
 import { Marquee } from "@/components/motion/Marquee";
@@ -39,6 +40,7 @@ export default async function HomePage() {
           <HowItWorksStepper />
         </>
       }
+      afterFormSlot={<FaqSection />}
     />
   );
 }
