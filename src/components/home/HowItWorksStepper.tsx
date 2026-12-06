@@ -205,11 +205,13 @@ function StepPreviewCard({ stepIndex }: { stepIndex: number }) {
           </span>
           <Badge variant="accent">Contacted</Badge>
         </div>
-        <div className="flex items-center justify-between rounded-[12px] border border-[var(--border-hairline)] px-3.5 py-2.5">
-          <span className="font-medium text-[var(--text-primary)]">
+        <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--border-hairline)] px-3.5 py-2.5">
+          <span className="min-w-0 font-medium text-[var(--text-primary)]">
             Meera Demo · Demo Logistics AI
           </span>
-          <Badge variant="warning">Test Sent (Not Contacted)</Badge>
+          <Badge variant="warning" className="shrink-0">
+            Test Sent (Not Contacted)
+          </Badge>
         </div>
       </div>
     </div>
@@ -217,11 +219,9 @@ function StepPreviewCard({ stepIndex }: { stepIndex: number }) {
 }
 
 export function HowItWorksStepper() {
-  const { activeStep, setActiveStep, containerRef } = useActiveStep(
-    HOW_IT_WORKS_STEPS.length
-  );
+  const { activeStep, scrollToStep, containerRef, progressBarRef } =
+    useActiveStep(HOW_IT_WORKS_STEPS.length);
 
-  const progressFraction = (activeStep + 1) / HOW_IT_WORKS_STEPS.length;
   const activeSpec = HOW_IT_WORKS_STEPS[activeStep] ?? HOW_IT_WORKS_STEPS[0]!;
 
   return (
@@ -245,20 +245,21 @@ export function HowItWorksStepper() {
         </Reveal>
 
         {/* Desktop 2-column sticky stepper */}
-        <div className="mt-12 hidden lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
-          {/* Left column: vertical progress rail + 4 step cards */}
-          <div className="relative col-span-6 pl-8">
+        <div className="mt-14 hidden lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
+          {/* Left column: continuous GPU-accelerated progress rail + 4 spacious step cards */}
+          <div className="relative col-span-6 py-4 pl-8">
             <div
               aria-hidden="true"
-              className="absolute bottom-6 left-2 top-6 w-[2px] rounded-full bg-[var(--border-hairline)]"
+              className="absolute bottom-10 left-2 top-10 w-[2px] rounded-full bg-[var(--border-hairline)]"
             >
               <div
-                className="h-full w-full origin-top rounded-full bg-[var(--accent)] transition-transform duration-500 ease-out motion-reduce:transition-none"
-                style={{ transform: `scaleY(${progressFraction})` }}
+                ref={progressBarRef}
+                className="h-full w-full origin-top rounded-full bg-[var(--accent)] will-change-transform"
+                style={{ transform: "scaleY(0.1)" }}
               />
             </div>
 
-            <div ref={containerRef} className="space-y-8">
+            <div ref={containerRef} className="space-y-14">
               {HOW_IT_WORKS_STEPS.map((step, index) => {
                 const isActive = index === activeStep;
                 return (
@@ -266,19 +267,19 @@ export function HowItWorksStepper() {
                     key={step.number}
                     data-step-index={index}
                     className={cn(
-                      "transition-all duration-500 ease-out motion-reduce:transition-none",
-                      isActive ? "opacity-100" : "opacity-40 hover:opacity-75"
+                      "transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                      isActive ? "opacity-100" : "opacity-45 hover:opacity-80"
                     )}
                   >
                     <button
                       type="button"
-                      onClick={() => setActiveStep(index)}
+                      onClick={() => scrollToStep(index)}
                       aria-current={isActive ? "step" : undefined}
                       className={cn(
-                        "w-full cursor-pointer rounded-[20px] p-6 text-left transition-transform duration-300 ease-out motion-reduce:transition-none",
+                        "w-full cursor-pointer rounded-[20px] p-7 text-left transition-[background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2",
                         isActive
-                          ? "bg-[var(--bg-section)] scale-[1.01]"
+                          ? "bg-[var(--bg-section)] ring-1 ring-[var(--border-hairline)]/80"
                           : "bg-transparent"
                       )}
                     >
@@ -288,7 +289,7 @@ export function HowItWorksStepper() {
                       <h3 className="font-display mt-1.5 text-3xl text-[var(--text-primary)]">
                         {step.title}
                       </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+                      <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-muted)]">
                         {step.description}
                       </p>
                     </button>
@@ -298,7 +299,7 @@ export function HowItWorksStepper() {
             </div>
           </div>
 
-          {/* Right column: sticky floating Sample preview card */}
+          {/* Right column: sticky floating Sample preview card with smooth crossfade stack */}
           <div className="col-span-6 lg:sticky lg:top-28">
             <div className="fr-gradient-panel rounded-[28px] p-6 sm:p-8">
               <div aria-hidden="true" className="fr-gradient-orb-a" />
@@ -306,8 +307,8 @@ export function HowItWorksStepper() {
 
               <Card className="relative z-10 overflow-hidden">
                 <CardContent className="p-6 sm:p-8">
-                  <div className="mb-4 flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+                  <div className="mb-5 flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] transition-opacity duration-300">
                       {activeSpec.previewTitle}
                     </span>
                     <Badge variant="neutral">
@@ -315,8 +316,25 @@ export function HowItWorksStepper() {
                     </Badge>
                   </div>
 
-                  <div key={activeStep} className="fr-preview-swap">
-                    <StepPreviewCard stepIndex={activeStep} />
+                  {/* Layered grid keeps card height locked so swaps never cause vertical layout jumps */}
+                  <div className="grid">
+                    {HOW_IT_WORKS_STEPS.map((step, index) => {
+                      const isActive = index === activeStep;
+                      return (
+                        <div
+                          key={step.number}
+                          aria-hidden={!isActive}
+                          className={cn(
+                            "col-start-1 row-start-1 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                            isActive
+                              ? "pointer-events-auto translate-y-0 opacity-100"
+                              : "pointer-events-none translate-y-2 opacity-0"
+                          )}
+                        >
+                          <StepPreviewCard stepIndex={index} />
+                        </div>
+                      );
+                    })}
                   </div>
                 </CardContent>
               </Card>
