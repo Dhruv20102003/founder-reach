@@ -17,6 +17,9 @@ function countWords(text: string): number {
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
+const PLACEHOLDER_CHECK_RE =
+  /\[(?!TEST\])(?:your\s+name|my\s+name|full\s+name|sender\s+name|name|founder\s+name|company(?:\s+name)?|role|date|insert[^\]]*|placeholder[^\]]*)\]|\{\{[^}]{1,60}\}\}|<(?:your\s+name|my\s+name|full\s+name|name)>/i;
+
 export function DraftAndTestSendPanel({
   personId,
   founderName,
@@ -35,6 +38,8 @@ export function DraftAndTestSendPanel({
 
   const wordCount = countWords(body);
   const isWordCountInRange = wordCount >= 80 && wordCount <= 130;
+  const hasPlaceholder =
+    PLACEHOLDER_CHECK_RE.test(subject) || PLACEHOLDER_CHECK_RE.test(body);
   const userFacts = (draft?.factsUsed ?? []).filter((f) => f.side === "user");
   const recipientFacts = (draft?.factsUsed ?? []).filter(
     (f) => f.side === "recipient"
@@ -247,12 +252,22 @@ export function DraftAndTestSendPanel({
               {founderName} and never marks them as contacted.
             </div>
 
+            {hasPlaceholder && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+              >
+                Replace placeholders like <code>[Your Name]</code> before saving
+                or sending a test email.
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-3">
               {draft && (
                 <button
                   type="button"
                   onClick={() => void handleSave()}
-                  disabled={busyAction !== null}
+                  disabled={busyAction !== null || hasPlaceholder}
                   className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                 >
                   {busyAction === "save" ? "Saving..." : "Save Edits"}
@@ -261,7 +276,12 @@ export function DraftAndTestSendPanel({
               <button
                 type="button"
                 onClick={() => void handleTestSend()}
-                disabled={busyAction !== null || !subject.trim() || !body.trim()}
+                disabled={
+                  busyAction !== null ||
+                  hasPlaceholder ||
+                  !subject.trim() ||
+                  !body.trim()
+                }
                 className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
               >
                 {busyAction === "test-send"

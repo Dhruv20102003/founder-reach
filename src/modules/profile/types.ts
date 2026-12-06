@@ -37,6 +37,8 @@ export interface ProfileFactDto {
 
 export interface ProfileDto {
   id: string;
+  senderName: string | null;
+  senderNameConfirmed: boolean;
   targetRole: string | null;
   preferredCities: string[];
   preferredSectors: string[];
@@ -47,11 +49,14 @@ export interface ProfileDto {
 
 export interface CvExtractionSummary {
   extractedCount: number;
+  extractedSenderName: string | null;
   usedAi: boolean;
   fallbackReason?: string;
 }
 
 export const backgroundQuestionsSchema = z.object({
+  senderName: z.string().trim().min(1, "Your name is required").max(120),
+  senderNameConfirmed: z.boolean().optional().default(true),
   targetRole: z.string().trim().min(1, "Target role is required").max(120),
   preferredCities: z
     .array(z.string().trim().min(1).max(80))
@@ -71,6 +76,11 @@ export const backgroundQuestionsSchema = z.object({
 });
 
 export type BackgroundQuestionsInput = z.infer<typeof backgroundQuestionsSchema>;
+
+export const updateSenderNameSchema = z.object({
+  senderName: z.string().trim().min(1, "Your name is required").max(120),
+  confirmed: z.boolean().optional().default(true),
+});
 
 export const createFactSchema = z.object({
   type: factTypeSchema,

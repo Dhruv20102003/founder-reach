@@ -11,6 +11,8 @@ import {
   countWords,
 } from "./template";
 
+const SENDER_NAME = "Kiran Sample";
+
 const founderDetail: FounderProfileDetailDto = {
   personId: "p-1",
   companyId: "c-1",
@@ -71,45 +73,80 @@ const confirmedFacts: ProfileFactDto[] = [
   },
 ];
 
-function makeNinetyWordBody(): string {
-  const words = Array.from({ length: 90 }, (_, idx) => `word${idx + 1}`);
-  return words.join(" ");
+function makeSignedNinetyWordBody(extra = ""): string {
+  const words = Array.from({ length: 88 }, (_, idx) => `word${idx + 1}`);
+  return `${words.join(" ")} ${extra}\n\nThanks,\n${SENDER_NAME}`.trim();
 }
 
-describe("outreach draft fact validation & fallback", () => {
-  it("excludes unconfirmed user facts from grounded factMap and rejects unknown factIds", () => {
-    const factMap = buildGroundedFactMap(confirmedFacts, founderDetail);
+describe("outreach draft fact validation, style rules & fallback", () => {
+  it("excludes unconfirmed user facts and rejects unknown factIds, placeholders, and banned buzzwords", () => {
+    const factMap = buildGroundedFactMap(
+      confirmedFacts,
+      founderDetail,
+      SENDER_NAME
+    );
+    expect(factMap.has("u:sender_name")).toBe(true);
     expect(factMap.has("u:uf-1")).toBe(true);
     expect(factMap.has("r:company.tech_stack")).toBe(true);
     expect(factMap.has("u:uf-unconfirmed")).toBe(false);
 
-    const invalid = validateAiDraftOutput(
+    const badFact = validateAiDraftOutput(
       JSON.stringify({
         subject: "Internship chat",
-        body: makeNinetyWordBody(),
+        body: makeSignedNinetyWordBody(),
         factIds: ["u:uf-1", "u:uf-unconfirmed"],
       }),
-      factMap
+      factMap,
+      SENDER_NAME
     );
-    expect(invalid.ok).toBe(false);
+    expect(badFact.ok).toBe(false);
+
+    const placeholderDraft = validateAiDraftOutput(
+      JSON.stringify({
+        subject: "Internship chat",
+        body: `${Array.from({ length: 88 }, (_, i) => `word${i}`).join(" ")}\n\nThanks,\n[Your Name]`,
+        factIds: ["u:uf-1"],
+      }),
+      factMap,
+      SENDER_NAME
+    );
+    expect(placeholderDraft.ok).toBe(false);
+
+    for (const banned of ["resonates", "excited", "impressed"]) {
+      const buzzDraft = validateAiDraftOutput(
+        JSON.stringify({
+          subject: "Internship chat",
+          body: makeSignedNinetyWordBody(`I am ${banned} by your work.`),
+          factIds: ["u:uf-1"],
+        }),
+        factMap,
+        SENDER_NAME
+      );
+      expect(buzzDraft.ok).toBe(false);
+    }
   });
 
-  it("retries once on unknown factId and succeeds when retry fixes it", async () => {
+  it("retries once on placeholder or unknown factId and succeeds when retry fixes it", async () => {
     const completeJson = vi
       .fn()
       .mockResolvedValueOnce({
         rawJsonText: JSON.stringify({
           subject: "Sample Fintech — Backend Intern",
-          body: makeNinetyWordBody(),
-          factIds: ["u:invented-id"],
+          body: `${Array.from({ length: 88 }, (_, i) => `word${i}`).join(" ")} [Your Name]`,
+          factIds: ["u:uf-1"],
         }),
         model: "mock-model",
       })
       .mockResolvedValueOnce({
         rawJsonText: JSON.stringify({
           subject: "Sample Fintech — Backend Intern",
-          body: makeNinetyWordBody(),
-          factIds: ["u:uf-1", "r:company.tech_stack", "r:person.name"],
+          body: makeSignedNinetyWordBody(),
+          factIds: [
+            "u:sender_name",
+            "u:uf-1",
+            "r:company.tech_stack",
+            "r:person.name",
+          ],
         }),
         model: "mock-model",
       });
@@ -124,6 +161,7 @@ describe("outreach draft fact validation & fallback", () => {
     const result = await generateGroundedDraft({
       founder: founderDetail,
       confirmedUserFacts: confirmedFacts,
+      senderName: SENDER_NAME,
       targetRole: "Backend Intern",
       defaultAsk: "Ask for a 15-minute chat",
       provider,
@@ -131,19 +169,23 @@ describe("outreach draft fact validation & fallback", () => {
 
     expect(completeJson).toHaveBeenCalledTimes(2);
     expect(result.generator).toBe("ai");
+    expect(result.body).toContain(SENDER_NAME);
     expect(result.factsUsed.some((f) => f.side === "user")).toBe(true);
     expect(result.factsUsed.some((f) => f.side === "recipient")).toBe(true);
   });
 
-  it("falls back to 80-130 word grounded template on no AI key or 429 error", async () => {
+  it("falls back to 80-130 word grounded template signed with senderName on no key or 429", async () => {
     const noKeyResult = await generateGroundedDraft({
       founder: founderDetail,
       confirmedUserFacts: confirmedFacts,
+      senderName: SENDER_NAME,
       targetRole: "Backend Intern",
       defaultAsk: "Ask for a 15-minute chat",
       provider: new NoopLlmProvider(),
     });
     expect(noKeyResult.generator).toBe("template");
+    expect(noKeyResult.body).toContain(SENDER_NAME);
+    expect(noKeyResult.body).not.toMatch(/\b(resonates?|excited|impressed)\b/i);
     expect(countWords(noKeyResult.body)).toBeGreaterThanOrEqual(MIN_DRAFT_WORDS);
     expect(countWords(noKeyResult.body)).toBeLessThanOrEqual(MAX_DRAFT_WORDS);
 
@@ -159,6 +201,7 @@ describe("outreach draft fact validation & fallback", () => {
     const limitedResult = await generateGroundedDraft({
       founder: founderDetail,
       confirmedUserFacts: confirmedFacts,
+      senderName: SENDER_NAME,
       targetRole: "Backend Intern",
       defaultAsk: "Ask for a 15-minute chat",
       provider: rateLimitedProvider,
@@ -176,6 +219,7 @@ describe("outreach draft fact validation & fallback", () => {
     const result = await generateGroundedDraft({
       founder: noOverlapFounder,
       confirmedUserFacts: confirmedFacts,
+      senderName: SENDER_NAME,
       targetRole: "Backend Intern",
       defaultAsk: "Ask for a 15-minute chat",
       provider: new NoopLlmProvider(),
@@ -183,6 +227,7 @@ describe("outreach draft fact validation & fallback", () => {
 
     expect(result.lowOverlap).toBe(true);
     expect(result.body).toMatch(/do not directly overlap/i);
+    expect(result.body).toContain(SENDER_NAME);
     expect(countWords(result.body)).toBeGreaterThanOrEqual(MIN_DRAFT_WORDS);
     expect(countWords(result.body)).toBeLessThanOrEqual(MAX_DRAFT_WORDS);
   });

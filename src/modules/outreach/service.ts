@@ -55,6 +55,15 @@ export async function createOrRegenerateDraft(
     loadProfile(workspaceId),
   ]);
 
+  if (
+    !userProfile?.senderName?.trim() ||
+    !userProfile.senderNameConfirmed
+  ) {
+    throw new ValidationError(
+      "Please enter and confirm your name in Step 1 (Background) before generating a draft."
+    );
+  }
+
   const confirmedFacts = (userProfile?.facts ?? []).filter((f) => f.confirmed);
   const provider = options.llmProvider ?? createLlmProvider();
 
@@ -76,7 +85,8 @@ export async function createOrRegenerateDraft(
   const generated = await generateGroundedDraft({
     founder,
     confirmedUserFacts: confirmedFacts,
-    targetRole: userProfile?.targetRole ?? null,
+    senderName: userProfile.senderName.trim(),
+    targetRole: userProfile.targetRole ?? null,
     defaultAsk: campaign.defaultAsk,
     provider,
     enforceAiQuota,

@@ -38,6 +38,12 @@ export function BackgroundWorkspace({
   factTypes,
 }: BackgroundWorkspaceProps) {
   const [profile, setProfile] = useState<ProfileDto | null>(initialProfile);
+  const [senderName, setSenderName] = useState(
+    initialProfile?.senderName ?? ""
+  );
+  const [senderNameConfirmed, setSenderNameConfirmed] = useState(
+    initialProfile?.senderNameConfirmed ?? false
+  );
   const [targetRole, setTargetRole] = useState(
     initialProfile?.targetRole ?? ""
   );
@@ -65,6 +71,8 @@ export function BackgroundWorkspace({
 
   function syncQuestionsFromProfile(next: ProfileDto | null) {
     setProfile(next);
+    setSenderName(next?.senderName ?? "");
+    setSenderNameConfirmed(next?.senderNameConfirmed ?? false);
     setTargetRole(next?.targetRole ?? "");
     setCitiesText(next?.preferredCities.join(", ") ?? "");
     setSectorsText(next?.preferredSectors.join(", ") ?? "");
@@ -169,6 +177,8 @@ export function BackgroundWorkspace({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          senderName,
+          senderNameConfirmed: true,
           targetRole,
           preferredCities: splitTags(citiesText),
           preferredSectors: splitTags(sectorsText),
@@ -328,6 +338,40 @@ export function BackgroundWorkspace({
     }
   }
 
+  async function handleConfirmSenderName() {
+    if (!senderName.trim()) {
+      setErrorMessage("Please enter your name before confirming.");
+      return;
+    }
+    setBusyAction("sender-name");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderName: senderName.trim(),
+          confirmed: true,
+        }),
+      });
+      const json = (await res.json()) as {
+        profile?: ProfileDto;
+        error?: string;
+      };
+      if (!res.ok || !json.profile) {
+        setErrorMessage(json.error ?? "Failed to confirm your name.");
+        return;
+      }
+      syncQuestionsFromProfile(json.profile);
+      setStatusMessage("Sender name confirmed for email sign-offs.");
+    } catch {
+      setErrorMessage("Network error while confirming sender name.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   const facts = profile?.facts ?? [];
   const confirmedCount = facts.filter((f) => f.confirmed).length;
   const unconfirmedCount = facts.length - confirmedCount;
@@ -471,9 +515,52 @@ export function BackgroundWorkspace({
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-semibold text-slate-900">
-            2. Four Quick Questions
+            2. Your Name & Preferences
           </h2>
           <form onSubmit={handleSaveQuestions} className="mt-3 space-y-3">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="q-sender-name"
+                  className="block text-xs font-medium text-slate-700"
+                >
+                  Your name (used to sign email drafts) *
+                </label>
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                    senderNameConfirmed
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-amber-100 text-amber-900"
+                  }`}
+                >
+                  {senderNameConfirmed ? "Confirmed" : "Needs confirmation"}
+                </span>
+              </div>
+              <div className="mt-1 flex gap-2">
+                <input
+                  id="q-sender-name"
+                  required
+                  value={senderName}
+                  onChange={(e) => {
+                    setSenderName(e.target.value);
+                    setSenderNameConfirmed(false);
+                  }}
+                  placeholder="e.g., Kiran Sample"
+                  className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                />
+                {!senderNameConfirmed && senderName.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => void handleConfirmSenderName()}
+                    disabled={busyAction !== null}
+                    className="shrink-0 rounded-md border border-emerald-700 px-2.5 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+                  >
+                    Confirm Name
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div>
               <label
                 htmlFor="q-role"

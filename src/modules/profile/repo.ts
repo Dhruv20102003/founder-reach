@@ -15,6 +15,12 @@ export interface ProfileRepo {
     workspaceId: string,
     isSample?: boolean
   ): Promise<typeof profiles.$inferSelect>;
+  updateSenderName(
+    workspaceId: string,
+    profileId: string,
+    senderName: string,
+    confirmed: boolean
+  ): Promise<void>;
   upsertQuestions(
     workspaceId: string,
     input: BackgroundQuestionsInput,
@@ -87,6 +93,8 @@ export function createProfileRepo(db: AppDatabase = getDb()): ProfileRepo {
 
     return {
       id: profile.id,
+      senderName: profile.senderName,
+      senderNameConfirmed: profile.senderNameConfirmed,
       targetRole: profile.targetRole,
       preferredCities: profile.preferredCities,
       preferredSectors: profile.preferredSectors,
@@ -153,11 +161,29 @@ export function createProfileRepo(db: AppDatabase = getDb()): ProfileRepo {
     ensureProfile,
     replaceFactsBySource,
 
+    async updateSenderName(workspaceId, profileId, senderName, confirmed) {
+      await db
+        .update(profiles)
+        .set({
+          senderName,
+          senderNameConfirmed: confirmed,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(profiles.id, profileId),
+            eq(profiles.workspaceId, workspaceId)
+          )
+        );
+    },
+
     async upsertQuestions(workspaceId, input, isSample = false) {
       const existing = await ensureProfile(workspaceId, isSample);
       await db
         .update(profiles)
         .set({
+          senderName: input.senderName,
+          senderNameConfirmed: input.senderNameConfirmed ?? true,
           targetRole: input.targetRole,
           preferredCities: input.preferredCities,
           preferredSectors: input.preferredSectors,

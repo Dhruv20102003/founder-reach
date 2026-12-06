@@ -2,6 +2,7 @@ export { drafts, draftGeneratorEnum } from "./schema";
 export type { StoredDraftFactRef } from "./schema";
 
 export {
+  findDraftPlaceholders,
   testSendSchema,
   updateDraftSchema,
   type DraftDto,

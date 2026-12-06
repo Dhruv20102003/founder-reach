@@ -30,6 +30,10 @@ export const profiles = pgTable(
     workspaceId: uuid("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
+    senderName: text("sender_name"),
+    senderNameConfirmed: boolean("sender_name_confirmed")
+      .notNull()
+      .default(false),
     targetRole: text("target_role"),
     preferredCities: text("preferred_cities").array().notNull().default([]),
     preferredSectors: text("preferred_sectors").array().notNull().default([]),

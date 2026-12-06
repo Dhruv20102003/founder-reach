@@ -4,7 +4,11 @@ import { consumeUsageQuota, type UsageAction, type UsageStore } from "@/platform
 import { NotFoundError, RateLimitError, ValidationError } from "@/platform/errors";
 import type { MailProvider } from "@/platform/mail/provider";
 import type { OutreachRepo } from "./repo";
-import { saveEditedDraft, sendTestEmailForPerson } from "./service";
+import {
+  createOrRegenerateDraft,
+  saveEditedDraft,
+  sendTestEmailForPerson,
+} from "./service";
 
 const founder: FounderProfileDetailDto = {
   personId: "11111111-1111-4111-8111-111111111111",
@@ -80,6 +84,70 @@ describe("outreach service recipient lock, isolation & rate limits", () => {
           body: "Hello Aarav, writing a test outreach message of sufficient length.",
         },
         {
+          mailProvider,
+          loadFounder: async () => founder,
+          enforceTestSendQuota: async () => ({ allowed: true }),
+        }
+      )
+    ).rejects.toThrow(ValidationError);
+
+    expect(mailProvider.sendTestEmail).not.toHaveBeenCalled();
+  });
+
+  it("blocks draft generation when sender name is unconfirmed and blocks saving or sending placeholders", async () => {
+    await expect(
+      createOrRegenerateDraft("ws-1", founder.personId, {
+        loadFounder: async () => founder,
+        loadProfile: async () => ({
+          id: "prof-1",
+          senderName: "Kiran Sample",
+          senderNameConfirmed: false,
+          targetRole: "Backend Intern",
+          preferredCities: ["Bengaluru"],
+          preferredSectors: ["Fintech"],
+          interestsSummary: null,
+          isSample: false,
+          facts: [],
+        }),
+      })
+    ).rejects.toThrow(ValidationError);
+
+    const repo: OutreachRepo = {
+      getLatestDraft: vi.fn(),
+      getDraftById: vi.fn(),
+      saveGeneratedDraft: vi.fn(),
+      updateDraftText: vi.fn(),
+      recordTestSent: vi.fn(),
+    };
+
+    await expect(
+      saveEditedDraft(
+        "ws-1",
+        founder.personId,
+        {
+          draftId: "33333333-3333-4333-8333-333333333333",
+          subject: "Sample Fintech note",
+          body: "Hi Aarav, please reply to discuss an internship.\n\nThanks,\n[Your Name]",
+        },
+        repo
+      )
+    ).rejects.toThrow(ValidationError);
+
+    const mailProvider: MailProvider = {
+      id: "mock",
+      sendTestEmail: vi.fn(),
+    };
+
+    await expect(
+      sendTestEmailForPerson(
+        "ws-1",
+        founder.personId,
+        {
+          subject: "Sample Fintech note for [Company Name]",
+          body: "Hi Aarav, please reply to discuss an internship.\n\nThanks,\nKiran",
+        },
+        {
+          repo,
           mailProvider,
           loadFounder: async () => founder,
           enforceTestSendQuota: async () => ({ allowed: true }),

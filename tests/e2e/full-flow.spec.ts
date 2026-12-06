@@ -100,6 +100,8 @@ test.describe("Founder Reach full user flow (mocked AI & mail)", () => {
     await page.getByRole("button", { name: "Generate Draft" }).click();
     await expect(page.getByText(/Your Confirmed Facts/i)).toBeVisible();
     await expect(page.getByText(/Stored Recipient Facts/i)).toBeVisible();
+    await expect(page.getByLabel(/Email Body/i)).toContainText("Kiran Sample");
+    await expect(page.getByLabel(/Email Body/i)).not.toContainText("[Your Name]");
 
     const subjectInput = page.getByLabel(/Subject/i);
     await subjectInput.fill("Sample Fintech Labs — Summer Internship Inquiry");

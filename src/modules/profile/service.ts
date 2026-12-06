@@ -11,6 +11,7 @@ import {
   backgroundQuestionsSchema,
   createFactSchema,
   updateFactSchema,
+  updateSenderNameSchema,
   type CvExtractionSummary,
   type ProfileDto,
   type ProfileFactDto,
@@ -37,6 +38,27 @@ export async function saveBackgroundQuestions(
   return repo.upsertQuestions(workspaceId, parsed.data, false);
 }
 
+export async function saveSenderName(
+  workspaceId: string,
+  rawInput: unknown,
+  repo: ProfileRepo = createProfileRepo()
+): Promise<ProfileDto> {
+  const parsed = updateSenderNameSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new ValidationError(
+      parsed.error.issues.map((i) => i.message).join("; ")
+    );
+  }
+  const profile = await repo.ensureProfile(workspaceId);
+  await repo.updateSenderName(
+    workspaceId,
+    profile.id,
+    parsed.data.senderName,
+    parsed.data.confirmed
+  );
+  return (await repo.getProfileWithFacts(workspaceId))!;
+}
+
 export async function ingestCvPdf(
   workspaceId: string,
   file: { fileName: string; mimeType: string; bytes: Uint8Array },
@@ -50,6 +72,7 @@ export async function ingestCvPdf(
   } = {}
 ): Promise<{ profile: ProfileDto; summary: CvExtractionSummary }> {
   validatePdfUpload(file);
+
   const { text } = await (options.extractPdfText ?? extractTextFromPdfBytes)(
     file.bytes
   );
@@ -85,6 +108,15 @@ export async function ingestCvPdf(
   const extraction = await extractFactsFromCvText(text, provider);
   const profile = await repo.ensureProfile(workspaceId);
 
+  if (extraction.senderName && !profile.senderNameConfirmed) {
+    await repo.updateSenderName(
+      workspaceId,
+      profile.id,
+      extraction.senderName,
+      false
+    );
+  }
+
   await repo.replaceFactsBySource(
     workspaceId,
     profile.id,
@@ -101,6 +133,7 @@ export async function ingestCvPdf(
     profile: updated!,
     summary: {
       extractedCount: extraction.facts.length,
+      extractedSenderName: extraction.senderName,
       usedAi: extraction.usedAi,
       ...(extraction.fallbackReason
         ? { fallbackReason: extraction.fallbackReason }

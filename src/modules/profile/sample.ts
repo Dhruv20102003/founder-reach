@@ -1,6 +1,8 @@
 import type { BackgroundQuestionsInput, FactType } from "./types";
 
 export const SAMPLE_PROFILE_QUESTIONS: BackgroundQuestionsInput = {
+  senderName: "Kiran Sample",
+  senderNameConfirmed: true,
   targetRole: "Backend / Full-Stack Engineering Intern",
   preferredCities: ["Bengaluru", "Pune"],
   preferredSectors: ["Fintech", "Edtech"],

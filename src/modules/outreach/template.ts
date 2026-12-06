@@ -13,9 +13,19 @@ export function countWords(text: string): number {
 
 export function buildGroundedFactMap(
   confirmedUserFacts: ProfileFactDto[],
-  founder: FounderProfileDetailDto
+  founder: FounderProfileDetailDto,
+  senderName?: string | null
 ): Map<string, StoredDraftFactRef> {
   const map = new Map<string, StoredDraftFactRef>();
+
+  if (senderName?.trim()) {
+    map.set("u:sender_name", {
+      id: "u:sender_name",
+      side: "user",
+      label: "Your name",
+      value: senderName.trim(),
+    });
+  }
 
   for (const fact of confirmedUserFacts) {
     if (!fact.confirmed) continue;
@@ -70,15 +80,21 @@ export function buildTemplateDraft(params: {
   confirmedUserFacts: ProfileFactDto[];
   factMap: Map<string, StoredDraftFactRef>;
   targetRole: string | null;
+  senderName: string;
 }): {
   subject: string;
   body: string;
   factsUsed: StoredDraftFactRef[];
   lowOverlap: boolean;
 } {
-  const { founder, confirmedUserFacts, factMap, targetRole } = params;
+  const { founder, confirmedUserFacts, factMap, targetRole, senderName } =
+    params;
+  const cleanSenderName = senderName.trim();
   const lowOverlap = founder.reasons.length === 0;
   const usedIds = new Set<string>(["r:person.name", "r:company.name"]);
+  if (factMap.has("u:sender_name")) {
+    usedIds.add("u:sender_name");
+  }
 
   const roleFact = confirmedUserFacts.find((f) => f.type === "role");
   const skillFacts = confirmedUserFacts
@@ -114,8 +130,8 @@ export function buildTemplateDraft(params: {
   if (lowOverlap) {
     paragraphs.push(
       productRef
-        ? `I came across ${founder.companyName} and your work on ${productRef}. While our backgrounds do not directly overlap, I am reaching out because I am looking for a ${rolePhrase} role at an early-stage Indian startup where I can contribute directly to shipping product.`
-        : `I came across ${founder.companyName} and wanted to reach out directly. While we do not have an obvious shared background in my notes, I am looking for a ${rolePhrase} opportunity at a fast-moving Indian startup where I can learn and ship useful work.`
+        ? `I read about ${founder.companyName} and your work on ${productRef}. While our backgrounds do not directly overlap, I am reaching out because I am looking for a ${rolePhrase} role at an early-stage Indian startup where I can contribute directly to shipping product.`
+        : `I read about ${founder.companyName} and wanted to reach out directly. While we do not have an obvious shared background in my notes, I am looking for a ${rolePhrase} opportunity at an Indian startup where I can learn and ship useful work.`
     );
   } else {
     const reasonClause = founder.reasons
@@ -124,61 +140,66 @@ export function buildTemplateDraft(params: {
       .join(" and ");
     paragraphs.push(
       productRef
-        ? `I have been following ${founder.companyName}'s work on ${productRef} and noticed our overlap around ${reasonClause}.`
-        : `I came across ${founder.companyName} and noticed our overlap around ${reasonClause}.`
+        ? `I saw ${founder.companyName}'s work on ${productRef} and noticed our shared overlap around ${reasonClause}.`
+        : `I came across ${founder.companyName} and noticed our shared overlap around ${reasonClause}.`
     );
   }
 
   const proofBits: string[] = [];
   if (eduFact) {
     usedIds.add(`u:${eduFact.id}`);
-    proofBits.push(`I am currently at ${eduFact.value}`);
+    proofBits.push(`I study at ${eduFact.value}`);
   }
   if (companyFact) {
     usedIds.add(`u:${companyFact.id}`);
-    proofBits.push(`previously worked with ${companyFact.value}`);
+    proofBits.push(`I previously worked at ${companyFact.value}`);
   }
   if (skillFacts.length > 0) {
     skillFacts.forEach((s) => usedIds.add(`u:${s.id}`));
     proofBits.push(
-      `work regularly with ${skillFacts.map((s) => s.value).join(", ")}`
+      `I work with ${skillFacts.map((s) => s.value).join(", ")}`
     );
   }
   if (projectFact) {
     usedIds.add(`u:${projectFact.id}`);
-    proofBits.push(`recently worked on ${projectFact.value}`);
+    proofBits.push(`I built ${projectFact.value}`);
   }
 
   if (proofBits.length > 0) {
     paragraphs.push(
-      `Briefly on me: ${proofBits.join(", ")}. I am looking for a ${rolePhrase} opportunity where I can take ownership of real product features from day one.`
+      `On my background: ${proofBits.join(", ")}. I am looking for a ${rolePhrase} role where I can take ownership of practical engineering tasks.`
     );
   } else {
     paragraphs.push(
-      `I am currently seeking a ${rolePhrase} opportunity and would value learning where your team could use extra hands on product or engineering execution.`
+      `I am looking for a ${rolePhrase} role and would appreciate learning where your team needs extra help on product or engineering work.`
     );
   }
 
   paragraphs.push(
-    `Would you be open to a brief 15-minute chat next week to see if I could be helpful to ${founder.companyName} this cycle?`
+    `Would you be open to a 15-minute chat next week to see if I could help ${founder.companyName} this cycle?`
   );
-  paragraphs.push("Thanks for your time.");
+
+  const signOff = `Thanks,\n${cleanSenderName}`;
+  paragraphs.push(signOff);
 
   let body = paragraphs.join("\n\n");
 
-  // Ensure deterministic template stays strictly within 80..130 words.
   if (countWords(body) < MIN_DRAFT_WORDS) {
     const padding =
-      "Happy to share a short note on what I have built and how it could support your upcoming roadmap.";
+      "I can share a short summary of what I have built and how it fits your current priorities.";
     body = paragraphs
       .slice(0, -1)
-      .concat([padding, paragraphs[paragraphs.length - 1]!])
+      .concat([padding, signOff])
       .join("\n\n");
   }
 
   const words = body.trim().split(/\s+/);
   if (words.length > MAX_DRAFT_WORDS) {
-    body = words.slice(0, MAX_DRAFT_WORDS - 1).join(" ") + ".";
+    const signOffWords = countWords(signOff);
+    const trimmedMain = words
+      .slice(0, Math.max(10, MAX_DRAFT_WORDS - signOffWords - 1))
+      .join(" ");
+    body = `${trimmedMain}.\n\n${signOff}`;
   }
 
   const factsUsed = Array.from(usedIds)

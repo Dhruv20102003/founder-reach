@@ -13,6 +13,7 @@ export {
   backgroundQuestionsSchema,
   createFactSchema,
   updateFactSchema,
+  updateSenderNameSchema,
   type BackgroundQuestionsInput,
   type CvExtractableFactType,
   type CvExtractionSummary,
@@ -32,4 +33,5 @@ export {
   loadSampleProfile,
   removeProfileFact,
   saveBackgroundQuestions,
+  saveSenderName,
 } from "./service";

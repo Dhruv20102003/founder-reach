@@ -21,6 +21,8 @@ function createInMemoryProfileRepo(): ProfileRepo {
     {
       id: string;
       workspaceId: string;
+      senderName: string | null;
+      senderNameConfirmed: boolean;
       targetRole: string | null;
       preferredCities: string[];
       preferredSectors: string[];
@@ -53,6 +55,8 @@ function createInMemoryProfileRepo(): ProfileRepo {
       if (!p) return null;
       return {
         id: p.id,
+        senderName: p.senderName,
+        senderNameConfirmed: p.senderNameConfirmed,
         targetRole: p.targetRole,
         preferredCities: p.preferredCities,
         preferredSectors: p.preferredSectors,
@@ -71,6 +75,8 @@ function createInMemoryProfileRepo(): ProfileRepo {
         p = {
           id: randomUUID(),
           workspaceId,
+          senderName: null,
+          senderNameConfirmed: false,
           targetRole: null,
           preferredCities: [],
           preferredSectors: [],
@@ -84,6 +90,14 @@ function createInMemoryProfileRepo(): ProfileRepo {
         createdAt: new Date(),
         updatedAt: new Date(),
       };
+    },
+
+    async updateSenderName(workspaceId, profileId, senderName, confirmed) {
+      const p = profilesByWs.get(workspaceId);
+      if (p && p.id === profileId) {
+        p.senderName = senderName;
+        p.senderNameConfirmed = confirmed;
+      }
     },
 
     async replaceFactsBySource(workspaceId, profileId, source, nextFacts) {
@@ -114,6 +128,8 @@ function createInMemoryProfileRepo(): ProfileRepo {
       const existing = await this.ensureProfile(workspaceId, isSample);
       const updated = {
         ...existing,
+        senderName: input.senderName,
+        senderNameConfirmed: input.senderNameConfirmed ?? true,
         targetRole: input.targetRole,
         preferredCities: input.preferredCities,
         preferredSectors: input.preferredSectors,
@@ -217,6 +233,8 @@ describe("profile workspace isolation", () => {
     await saveBackgroundQuestions(
       WS_A,
       {
+        senderName: "Aarav User",
+        senderNameConfirmed: true,
         targetRole: "Backend Intern",
         preferredCities: ["Bengaluru"],
         preferredSectors: ["Fintech"],

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { getWorkspaceProfile, saveBackgroundQuestions } from "@/modules/profile";
+import {
+  getWorkspaceProfile,
+  saveBackgroundQuestions,
+  saveSenderName,
+} from "@/modules/profile";
 import {
   attachWorkspaceCookie,
   findExistingWorkspaceId,
@@ -25,6 +29,21 @@ export async function PUT(request: Request) {
     const body = await request.json().catch(() => null);
     const session = await getOrCreateWorkspaceSession();
     const profile = await saveBackgroundQuestions(session.workspaceId, body);
+    const response = NextResponse.json({ profile }, { status: 200 });
+    if (session.isNew) {
+      attachWorkspaceCookie(response, session.workspaceId);
+    }
+    return response;
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json().catch(() => null);
+    const session = await getOrCreateWorkspaceSession();
+    const profile = await saveSenderName(session.workspaceId, body);
     const response = NextResponse.json({ profile }, { status: 200 });
     if (session.isNew) {
       attachWorkspaceCookie(response, session.workspaceId);
