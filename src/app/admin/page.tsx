@@ -7,9 +7,11 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   const initialAuthenticated = await isAdminAuthenticated();
   return (
-    <AdminDashboard
-      initialAuthenticated={initialAuthenticated}
-      emailStatuses={[...EMAIL_STATUSES]}
-    />
+    <div className="fr-container py-8 sm:py-12">
+      <AdminDashboard
+        initialAuthenticated={initialAuthenticated}
+        emailStatuses={[...EMAIL_STATUSES]}
+      />
+    </div>
   );
 }

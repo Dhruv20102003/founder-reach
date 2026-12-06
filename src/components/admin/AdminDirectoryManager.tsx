@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import type {
   AdminCompanyDto,
   AdminDirectoryPersonDto,
@@ -253,21 +256,19 @@ export function AdminDirectoryManager({
     tab === "companies" ? companiesTotalPages : peopleTotalPages;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Admin Directory</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="font-display text-3xl text-[var(--text-primary)] sm:text-4xl">
+            Admin Directory
+          </h1>
+          <p className="text-sm text-[var(--text-muted)]">
             Import CSV data and manage companies, founders, and contact emails.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
+        <Button type="button" variant="secondary" size="sm" onClick={handleSignOut}>
           Sign Out
-        </button>
+        </Button>
       </div>
 
       <AdminCsvImporter onImported={() => void loadData()} />
@@ -275,59 +276,57 @@ export function AdminDirectoryManager({
       {error && (
         <div
           role="alert"
-          className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-[12px] border border-[var(--danger-border)] bg-[var(--danger-tint)] px-4 py-3 text-sm text-[var(--danger)]"
         >
           {error}
         </div>
       )}
 
       {actionMessage && (
-        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-[12px] border border-[var(--accent)]/20 bg-[var(--accent-tint)] px-4 py-3 text-sm text-[var(--accent-tint-text)]"
+        >
           {actionMessage}
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2" role="tablist" aria-label="Directory views">
-          <button
+          <Button
             type="button"
             role="tab"
             aria-selected={tab === "people"}
+            variant={tab === "people" ? "primary" : "secondary"}
+            size="sm"
             onClick={() => {
               setTab("people");
               setPage(1);
             }}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-              tab === "people"
-                ? "bg-slate-900 text-white"
-                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
           >
             People
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             role="tab"
             aria-selected={tab === "companies"}
+            variant={tab === "companies" ? "primary" : "secondary"}
+            size="sm"
             onClick={() => {
               setTab("companies");
               setPage(1);
             }}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-              tab === "companies"
-                ? "bg-slate-900 text-white"
-                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
           >
             Companies
-          </button>
+          </Button>
         </div>
 
-        <div className="w-full sm:w-64">
+        <div className="w-full sm:w-72">
           <label htmlFor="admin-search" className="sr-only">
             Search directory
           </label>
-          <input
+          <Input
             id="admin-search"
             type="search"
             placeholder="Search name, company, city, stack..."
@@ -336,552 +335,550 @@ export function AdminDirectoryManager({
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
           />
         </div>
       </div>
 
       {tab === "companies" ? (
         <div className="grid gap-6 lg:grid-cols-3">
-          <form
-            onSubmit={handleSaveCompany}
-            className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-          >
-            <h3 className="font-semibold text-slate-900">
-              {editingCompanyId ? "Edit Company" : "Add Company"}
-            </h3>
-            <div>
-              <label
-                htmlFor="co-name"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Company Name *
-              </label>
-              <input
-                id="co-name"
-                required
-                value={companyForm.name}
-                onChange={(e) =>
-                  setCompanyForm((p) => ({ ...p, name: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="co-website"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Website
-              </label>
-              <input
-                id="co-website"
-                value={companyForm.website}
-                onChange={(e) =>
-                  setCompanyForm((p) => ({ ...p, website: e.target.value }))
-                }
-                placeholder="https://example.com"
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label
-                  htmlFor="co-city"
-                  className="block text-xs font-medium text-slate-700"
-                >
-                  City
-                </label>
-                <input
-                  id="co-city"
-                  value={companyForm.city}
-                  onChange={(e) =>
-                    setCompanyForm((p) => ({ ...p, city: e.target.value }))
-                  }
-                  className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="co-sector"
-                  className="block text-xs font-medium text-slate-700"
-                >
-                  Sector
-                </label>
-                <input
-                  id="co-sector"
-                  value={companyForm.sector}
-                  onChange={(e) =>
-                    setCompanyForm((p) => ({ ...p, sector: e.target.value }))
-                  }
-                  className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label
-                htmlFor="co-stack"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Tech Stack (;-separated)
-              </label>
-              <input
-                id="co-stack"
-                value={companyForm.techStack}
-                onChange={(e) =>
-                  setCompanyForm((p) => ({ ...p, techStack: e.target.value }))
-                }
-                placeholder="TypeScript; PostgreSQL; Next.js"
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="co-product"
-                className="block text-xs font-medium text-slate-700"
-              >
-                One-line Product
-              </label>
-              <input
-                id="co-product"
-                value={companyForm.oneLineProduct}
-                onChange={(e) =>
-                  setCompanyForm((p) => ({
-                    ...p,
-                    oneLineProduct: e.target.value,
-                  }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="co-why"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Why Chosen
-              </label>
-              <input
-                id="co-why"
-                value={companyForm.whyChosen}
-                onChange={(e) =>
-                  setCompanyForm((p) => ({ ...p, whyChosen: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="co-source"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Source URL
-              </label>
-              <input
-                id="co-source"
-                value={companyForm.sourceUrl}
-                onChange={(e) =>
-                  setCompanyForm((p) => ({ ...p, sourceUrl: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
-              >
-                {editingCompanyId ? "Update" : "Add Company"}
-              </button>
-              {editingCompanyId && (
-                <button
-                  type="button"
-                  onClick={resetCompanyForm}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
+          <Card className="border border-[var(--border-hairline)]">
+            <CardContent className="p-5">
+              <form onSubmit={handleSaveCompany} className="space-y-3">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  {editingCompanyId ? "Edit Company" : "Add Company"}
+                </h3>
+                <div>
+                  <label
+                    htmlFor="co-name"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Company Name *
+                  </label>
+                  <Input
+                    id="co-name"
+                    required
+                    value={companyForm.name}
+                    onChange={(e) =>
+                      setCompanyForm((p) => ({ ...p, name: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="co-website"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Website
+                  </label>
+                  <Input
+                    id="co-website"
+                    value={companyForm.website}
+                    onChange={(e) =>
+                      setCompanyForm((p) => ({ ...p, website: e.target.value }))
+                    }
+                    placeholder="https://example.com"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor="co-city"
+                      className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                    >
+                      City
+                    </label>
+                    <Input
+                      id="co-city"
+                      value={companyForm.city}
+                      onChange={(e) =>
+                        setCompanyForm((p) => ({ ...p, city: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="co-sector"
+                      className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                    >
+                      Sector
+                    </label>
+                    <Input
+                      id="co-sector"
+                      value={companyForm.sector}
+                      onChange={(e) =>
+                        setCompanyForm((p) => ({ ...p, sector: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="co-stack"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Tech Stack (;-separated)
+                  </label>
+                  <Input
+                    id="co-stack"
+                    value={companyForm.techStack}
+                    onChange={(e) =>
+                      setCompanyForm((p) => ({ ...p, techStack: e.target.value }))
+                    }
+                    placeholder="TypeScript; PostgreSQL; Next.js"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="co-product"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    One-line Product
+                  </label>
+                  <Input
+                    id="co-product"
+                    value={companyForm.oneLineProduct}
+                    onChange={(e) =>
+                      setCompanyForm((p) => ({
+                        ...p,
+                        oneLineProduct: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="co-why"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Why Chosen
+                  </label>
+                  <Input
+                    id="co-why"
+                    value={companyForm.whyChosen}
+                    onChange={(e) =>
+                      setCompanyForm((p) => ({ ...p, whyChosen: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="co-source"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Source URL
+                  </label>
+                  <Input
+                    id="co-source"
+                    value={companyForm.sourceUrl}
+                    onChange={(e) =>
+                      setCompanyForm((p) => ({ ...p, sourceUrl: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Button type="submit" size="sm">
+                    {editingCompanyId ? "Update" : "Add Company"}
+                  </Button>
+                  {editingCompanyId && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={resetCompanyForm}
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </form>
+            </CardContent>
+          </Card>
 
           <div className="space-y-3 lg:col-span-2">
             {loading ? (
-              <p className="text-sm text-slate-500">Loading companies...</p>
+              <p className="text-sm text-[var(--text-muted)]">
+                Loading companies...
+              </p>
             ) : companies.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-                No companies found. Import a CSV or add one using the form.
-              </div>
+              <Card className="border border-[var(--border-hairline)]">
+                <CardContent className="p-6 text-sm text-[var(--text-muted)]">
+                  No companies found. Import a CSV or add one using the form.
+                </CardContent>
+              </Card>
             ) : (
               companies.map((c) => (
-                <div
+                <Card
                   key={c.id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                  className="border border-[var(--border-hairline)]"
                 >
-                  <div className="space-y-1 text-sm">
-                    <div className="font-semibold text-slate-900">{c.name}</div>
-                    <div className="text-xs text-slate-600">
-                      Domain: {c.domain ?? NOT_ADDED} • City:{" "}
-                      {c.city ?? NOT_ADDED} • Sector: {c.sector ?? NOT_ADDED}
+                  <CardContent className="flex flex-wrap items-start justify-between gap-3 p-5">
+                    <div className="space-y-1 text-sm">
+                      <div className="font-semibold text-[var(--text-primary)]">
+                        {c.name}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        Domain: {c.domain ?? NOT_ADDED} · City:{" "}
+                        {c.city ?? NOT_ADDED} · Sector: {c.sector ?? NOT_ADDED}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        Tech Stack: {c.techStack ?? NOT_ADDED}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        Product: {c.oneLineProduct ?? NOT_ADDED} · People:{" "}
+                        {c.peopleCount}
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-600">
-                      Tech Stack: {c.techStack ?? NOT_ADDED}
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setEditingCompanyId(c.id);
+                          setCompanyForm({
+                            name: c.name,
+                            website: c.website ?? "",
+                            city: c.city ?? "",
+                            sector: c.sector ?? "",
+                            techStack: c.techStack ?? "",
+                            oneLineProduct: c.oneLineProduct ?? "",
+                            whyChosen: c.whyChosen ?? "",
+                            sourceUrl: c.sourceUrl ?? "",
+                          });
+                        }}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => void handleDeleteCompany(c.id, c.name)}
+                      >
+                        Delete
+                      </Button>
                     </div>
-                    <div className="text-xs text-slate-500">
-                      Product: {c.oneLineProduct ?? NOT_ADDED} • People:{" "}
-                      {c.peopleCount}
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingCompanyId(c.id);
-                        setCompanyForm({
-                          name: c.name,
-                          website: c.website ?? "",
-                          city: c.city ?? "",
-                          sector: c.sector ?? "",
-                          techStack: c.techStack ?? "",
-                          oneLineProduct: c.oneLineProduct ?? "",
-                          whyChosen: c.whyChosen ?? "",
-                          sourceUrl: c.sourceUrl ?? "",
-                        });
-                      }}
-                      className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteCompany(c.id, c.name)}
-                      className="rounded border border-red-200 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
+                  </CardContent>
+                </Card>
               ))
             )}
           </div>
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
-          <form
-            onSubmit={handleSavePerson}
-            className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-          >
-            <h3 className="font-semibold text-slate-900">
-              {editingPersonId ? "Edit Person" : "Add Person"}
-            </h3>
-            <div>
-              <label
-                htmlFor="pe-company"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Company *
-              </label>
-              <select
-                id="pe-company"
-                required
-                value={personForm.companyId}
-                onChange={(e) =>
-                  setPersonForm((p) => ({ ...p, companyId: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-              >
-                {allCompanies.length === 0 ? (
-                  <option value="">Add a company first</option>
-                ) : (
-                  allCompanies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="pe-name"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Founder Name *
-              </label>
-              <input
-                id="pe-name"
-                required
-                value={personForm.name}
-                onChange={(e) =>
-                  setPersonForm((p) => ({ ...p, name: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="pe-role"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Role
-              </label>
-              <input
-                id="pe-role"
-                value={personForm.role}
-                onChange={(e) =>
-                  setPersonForm((p) => ({ ...p, role: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="pe-bg"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Background
-              </label>
-              <textarea
-                id="pe-bg"
-                rows={2}
-                value={personForm.background}
-                onChange={(e) =>
-                  setPersonForm((p) => ({ ...p, background: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="pe-exp"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Experience (;-separated)
-              </label>
-              <input
-                id="pe-exp"
-                value={personForm.experience}
-                onChange={(e) =>
-                  setPersonForm((p) => ({ ...p, experience: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="pe-edu"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Education (;-separated)
-              </label>
-              <input
-                id="pe-edu"
-                value={personForm.education}
-                onChange={(e) =>
-                  setPersonForm((p) => ({ ...p, education: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="pe-email"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Email (full value, admin only)
-              </label>
-              <input
-                id="pe-email"
-                type="email"
-                value={personForm.email}
-                onChange={(e) =>
-                  setPersonForm((p) => ({ ...p, email: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label
-                  htmlFor="pe-status"
-                  className="block text-xs font-medium text-slate-700"
-                >
-                  Email Status
-                </label>
-                <select
-                  id="pe-status"
-                  value={personForm.emailStatus}
-                  onChange={(e) =>
-                    setPersonForm((p) => ({
-                      ...p,
-                      emailStatus: e.target.value as EmailStatus,
-                    }))
-                  }
-                  className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-                >
-                  {emailStatuses.map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor="pe-email-src"
-                  className="block text-xs font-medium text-slate-700"
-                >
-                  Email Source
-                </label>
-                <input
-                  id="pe-email-src"
-                  value={personForm.emailSource}
-                  onChange={(e) =>
-                    setPersonForm((p) => ({
-                      ...p,
-                      emailSource: e.target.value,
-                    }))
-                  }
-                  className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label
-                htmlFor="pe-source"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Source URL
-              </label>
-              <input
-                id="pe-source"
-                value={personForm.sourceUrl}
-                onChange={(e) =>
-                  setPersonForm((p) => ({ ...p, sourceUrl: e.target.value }))
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={!personForm.companyId}
-                className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-              >
-                {editingPersonId ? "Update" : "Add Person"}
-              </button>
-              {editingPersonId && (
-                <button
-                  type="button"
-                  onClick={resetPersonForm}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
+          <Card className="border border-[var(--border-hairline)]">
+            <CardContent className="p-5">
+              <form onSubmit={handleSavePerson} className="space-y-3">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  {editingPersonId ? "Edit Person" : "Add Person"}
+                </h3>
+                <div>
+                  <label
+                    htmlFor="pe-company"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Company *
+                  </label>
+                  <Select
+                    id="pe-company"
+                    required
+                    value={personForm.companyId}
+                    onChange={(e) =>
+                      setPersonForm((p) => ({ ...p, companyId: e.target.value }))
+                    }
+                  >
+                    {allCompanies.length === 0 ? (
+                      <option value="">Add a company first</option>
+                    ) : (
+                      allCompanies.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))
+                    )}
+                  </Select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="pe-name"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Founder Name *
+                  </label>
+                  <Input
+                    id="pe-name"
+                    required
+                    value={personForm.name}
+                    onChange={(e) =>
+                      setPersonForm((p) => ({ ...p, name: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="pe-role"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Role
+                  </label>
+                  <Input
+                    id="pe-role"
+                    value={personForm.role}
+                    onChange={(e) =>
+                      setPersonForm((p) => ({ ...p, role: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="pe-bg"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Background
+                  </label>
+                  <Textarea
+                    id="pe-bg"
+                    rows={2}
+                    value={personForm.background}
+                    onChange={(e) =>
+                      setPersonForm((p) => ({ ...p, background: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="pe-exp"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Experience (;-separated)
+                  </label>
+                  <Input
+                    id="pe-exp"
+                    value={personForm.experience}
+                    onChange={(e) =>
+                      setPersonForm((p) => ({ ...p, experience: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="pe-edu"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Education (;-separated)
+                  </label>
+                  <Input
+                    id="pe-edu"
+                    value={personForm.education}
+                    onChange={(e) =>
+                      setPersonForm((p) => ({ ...p, education: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="pe-email"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Email (full value, admin only)
+                  </label>
+                  <Input
+                    id="pe-email"
+                    type="email"
+                    value={personForm.email}
+                    onChange={(e) =>
+                      setPersonForm((p) => ({ ...p, email: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor="pe-status"
+                      className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                    >
+                      Email Status
+                    </label>
+                    <Select
+                      id="pe-status"
+                      value={personForm.emailStatus}
+                      onChange={(e) =>
+                        setPersonForm((p) => ({
+                          ...p,
+                          emailStatus: e.target.value as EmailStatus,
+                        }))
+                      }
+                    >
+                      {emailStatuses.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="pe-email-src"
+                      className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                    >
+                      Email Source
+                    </label>
+                    <Input
+                      id="pe-email-src"
+                      value={personForm.emailSource}
+                      onChange={(e) =>
+                        setPersonForm((p) => ({
+                          ...p,
+                          emailSource: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="pe-source"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Source URL
+                  </label>
+                  <Input
+                    id="pe-source"
+                    value={personForm.sourceUrl}
+                    onChange={(e) =>
+                      setPersonForm((p) => ({ ...p, sourceUrl: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Button type="submit" size="sm" disabled={!personForm.companyId}>
+                    {editingPersonId ? "Update" : "Add Person"}
+                  </Button>
+                  {editingPersonId && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={resetPersonForm}
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </form>
+            </CardContent>
+          </Card>
 
           <div className="space-y-3 lg:col-span-2">
             {loading ? (
-              <p className="text-sm text-slate-500">Loading people...</p>
+              <p className="text-sm text-[var(--text-muted)]">
+                Loading people...
+              </p>
             ) : people.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-                No people found. Import a CSV or add a person using the form.
-              </div>
+              <Card className="border border-[var(--border-hairline)]">
+                <CardContent className="p-6 text-sm text-[var(--text-muted)]">
+                  No people found. Import a CSV or add a person using the form.
+                </CardContent>
+              </Card>
             ) : (
               people.map((p) => (
-                <div
+                <Card
                   key={p.id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                  className="border border-[var(--border-hairline)]"
                 >
-                  <div className="space-y-1 text-sm">
-                    <div className="font-semibold text-slate-900">
-                      {p.name}{" "}
-                      <span className="font-normal text-slate-600">
-                        — {p.role ?? NOT_ADDED} at {p.companyName}
-                      </span>
+                  <CardContent className="flex flex-wrap items-start justify-between gap-3 p-5">
+                    <div className="space-y-1 text-sm">
+                      <div className="font-semibold text-[var(--text-primary)]">
+                        {p.name}{" "}
+                        <span className="font-normal text-[var(--text-muted)]">
+                          — {p.role ?? NOT_ADDED} at {p.companyName}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        City: {p.companyCity ?? NOT_ADDED} · Sector:{" "}
+                        {p.companySector ?? NOT_ADDED} · Tech:{" "}
+                        {p.companyTechStack ?? NOT_ADDED}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        Experience: {p.experience ?? NOT_ADDED} · Education:{" "}
+                        {p.education ?? NOT_ADDED}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        Emails:{" "}
+                        {p.emails.length === 0
+                          ? NOT_ADDED
+                          : p.emails
+                              .map(
+                                (e) =>
+                                  `${e.email} (${e.status}${e.mxStatus ? `, mx: ${e.mxStatus}` : ""})`
+                              )
+                              .join(", ")}
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-600">
-                      City: {p.companyCity ?? NOT_ADDED} • Sector:{" "}
-                      {p.companySector ?? NOT_ADDED} • Tech:{" "}
-                      {p.companyTechStack ?? NOT_ADDED}
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setEditingPersonId(p.id);
+                          setPersonForm({
+                            companyId: p.companyId,
+                            name: p.name,
+                            role: p.role ?? "",
+                            background: p.background ?? "",
+                            experience: p.experience ?? "",
+                            education: p.education ?? "",
+                            sourceUrl: p.sourceUrl ?? "",
+                            email: p.emails[0]?.email ?? "",
+                            emailStatus:
+                              p.emails[0]?.status ?? "imported_unverified",
+                            emailSource: p.emails[0]?.source ?? "",
+                          });
+                        }}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => void handleDeletePerson(p.id, p.name)}
+                      >
+                        Delete
+                      </Button>
                     </div>
-                    <div className="text-xs text-slate-600">
-                      Experience: {p.experience ?? NOT_ADDED} • Education:{" "}
-                      {p.education ?? NOT_ADDED}
-                    </div>
-                    <div className="text-xs text-slate-600">
-                      Emails:{" "}
-                      {p.emails.length === 0
-                        ? NOT_ADDED
-                        : p.emails
-                            .map(
-                              (e) =>
-                                `${e.email} (${e.status}${e.mxStatus ? `, mx: ${e.mxStatus}` : ""})`
-                            )
-                            .join(", ")}
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingPersonId(p.id);
-                        setPersonForm({
-                          companyId: p.companyId,
-                          name: p.name,
-                          role: p.role ?? "",
-                          background: p.background ?? "",
-                          experience: p.experience ?? "",
-                          education: p.education ?? "",
-                          sourceUrl: p.sourceUrl ?? "",
-                          email: p.emails[0]?.email ?? "",
-                          emailStatus:
-                            p.emails[0]?.status ?? "imported_unverified",
-                          emailSource: p.emails[0]?.source ?? "",
-                        });
-                      }}
-                      className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeletePerson(p.id, p.name)}
-                      className="rounded border border-red-200 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
+                  </CardContent>
+                </Card>
               ))
             )}
           </div>
         </div>
       )}
 
-      <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-sm text-slate-600">
+      <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-5 text-sm text-[var(--text-muted)]">
         <span>
           Page {page} of {totalPages}
         </span>
         <div className="flex gap-2">
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded border border-slate-300 px-3 py-1 text-xs font-medium disabled:opacity-50"
           >
             Previous
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="rounded border border-slate-300 px-3 py-1 text-xs font-medium disabled:opacity-50"
           >
             Next
-          </button>
+          </Button>
         </div>
       </div>
     </div>

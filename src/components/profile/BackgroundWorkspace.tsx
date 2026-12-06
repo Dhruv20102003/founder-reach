@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
+import { Badge, Chip } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import type {
   CvExtractionSummary,
   FactType,
@@ -10,9 +16,13 @@ import type {
 } from "@/modules/profile";
 
 interface BackgroundWorkspaceProps {
-  initialProfile: ProfileDto | null;
+  profile: ProfileDto | null;
+  onProfileChange: (next: ProfileDto | null) => void;
   aiConfigured: boolean;
   factTypes: FactType[];
+  externalStatusMessage?: string | null;
+  externalErrorMessage?: string | null;
+  onClearExternalMessages?: () => void;
 }
 
 const CITY_SUGGESTIONS = ["Bengaluru", "Mumbai", "Delhi NCR", "Pune", "Hyderabad"];
@@ -32,29 +42,37 @@ function splitTags(input: string): string[] {
     .filter(Boolean);
 }
 
+function toggleTag(currentInput: string, tag: string): string {
+  const items = splitTags(currentInput);
+  const exists = items.some((i) => i.toLowerCase() === tag.toLowerCase());
+  if (exists) {
+    return items.filter((i) => i.toLowerCase() !== tag.toLowerCase()).join(", ");
+  }
+  return [...items, tag].join(", ");
+}
+
 export function BackgroundWorkspace({
-  initialProfile,
+  profile,
+  onProfileChange,
   aiConfigured,
   factTypes,
+  externalStatusMessage,
+  externalErrorMessage,
+  onClearExternalMessages,
 }: BackgroundWorkspaceProps) {
-  const [profile, setProfile] = useState<ProfileDto | null>(initialProfile);
-  const [senderName, setSenderName] = useState(
-    initialProfile?.senderName ?? ""
-  );
+  const [senderName, setSenderName] = useState(profile?.senderName ?? "");
   const [senderNameConfirmed, setSenderNameConfirmed] = useState(
-    initialProfile?.senderNameConfirmed ?? false
+    profile?.senderNameConfirmed ?? false
   );
-  const [targetRole, setTargetRole] = useState(
-    initialProfile?.targetRole ?? ""
-  );
+  const [targetRole, setTargetRole] = useState(profile?.targetRole ?? "");
   const [citiesText, setCitiesText] = useState(
-    initialProfile?.preferredCities.join(", ") ?? ""
+    profile?.preferredCities.join(", ") ?? ""
   );
   const [sectorsText, setSectorsText] = useState(
-    initialProfile?.preferredSectors.join(", ") ?? ""
+    profile?.preferredSectors.join(", ") ?? ""
   );
   const [interestsSummary, setInterestsSummary] = useState(
-    initialProfile?.interestsSummary ?? ""
+    profile?.interestsSummary ?? ""
   );
 
   const [newFactType, setNewFactType] = useState<FactType>("skill");
@@ -70,7 +88,7 @@ export function BackgroundWorkspace({
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   function syncQuestionsFromProfile(next: ProfileDto | null) {
-    setProfile(next);
+    onProfileChange(next);
     setSenderName(next?.senderName ?? "");
     setSenderNameConfirmed(next?.senderNameConfirmed ?? false);
     setTargetRole(next?.targetRole ?? "");
@@ -79,36 +97,15 @@ export function BackgroundWorkspace({
     setInterestsSummary(next?.interestsSummary ?? "");
   }
 
-  async function handleSampleProfile() {
-    setBusyAction("sample");
+  function resetMessages() {
     setErrorMessage(null);
     setStatusMessage(null);
-    setExtractionSummary(null);
-    try {
-      const res = await fetch("/api/profile/sample", { method: "POST" });
-      const json = (await res.json()) as {
-        profile?: ProfileDto;
-        error?: string;
-      };
-      if (!res.ok || !json.profile) {
-        setErrorMessage(json.error ?? "Failed to load sample profile.");
-        return;
-      }
-      syncQuestionsFromProfile(json.profile);
-      setStatusMessage(
-        "Loaded fictional sample profile with confirmed facts. Review below or jump to Ranked People."
-      );
-    } catch {
-      setErrorMessage("Network error while loading sample profile.");
-    } finally {
-      setBusyAction(null);
-    }
+    onClearExternalMessages?.();
   }
 
   async function handleDeleteWorkspace() {
     setBusyAction("delete-ws");
-    setErrorMessage(null);
-    setStatusMessage(null);
+    resetMessages();
     try {
       const res = await fetch("/api/workspace", { method: "DELETE" });
       if (!res.ok) {
@@ -131,8 +128,7 @@ export function BackgroundWorkspace({
     if (!file) return;
 
     setBusyAction("cv");
-    setErrorMessage(null);
-    setStatusMessage(null);
+    resetMessages();
     setExtractionSummary(null);
 
     try {
@@ -148,41 +144,37 @@ export function BackgroundWorkspace({
         error?: string;
       };
       if (!res.ok || !json.profile) {
-        setErrorMessage(json.error ?? "Could not extract facts from PDF.");
+        setErrorMessage(json.error ?? "Failed to process PDF.");
         return;
       }
       syncQuestionsFromProfile(json.profile);
-      if (json.summary) {
-        setExtractionSummary(json.summary);
-      }
+      setExtractionSummary(json.summary ?? null);
       setStatusMessage(
-        "CV processed and raw PDF discarded. Please review and confirm each extracted fact below."
+        "CV processed. Confirm your extracted name and facts below before continuing."
       );
     } catch {
       setErrorMessage("Network error while uploading CV.");
     } finally {
-      event.target.value = "";
       setBusyAction(null);
+      event.target.value = "";
     }
   }
 
   async function handleSaveQuestions(event: React.FormEvent) {
     event.preventDefault();
     setBusyAction("questions");
-    setErrorMessage(null);
-    setStatusMessage(null);
-
+    resetMessages();
     try {
       const res = await fetch("/api/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          senderName,
-          senderNameConfirmed: true,
+          senderName: senderName.trim() || undefined,
+          confirmSenderName: Boolean(senderName.trim()),
           targetRole,
           preferredCities: splitTags(citiesText),
           preferredSectors: splitTags(sectorsText),
-          interestsSummary,
+          interestsSummary: interestsSummary.trim() || undefined,
         }),
       });
       const json = (await res.json()) as {
@@ -194,7 +186,7 @@ export function BackgroundWorkspace({
         return;
       }
       syncQuestionsFromProfile(json.profile);
-      setStatusMessage("Preferences saved and confirmed.");
+      setStatusMessage("Name and preferences saved and confirmed.");
     } catch {
       setErrorMessage("Network error while saving preferences.");
     } finally {
@@ -202,157 +194,17 @@ export function BackgroundWorkspace({
     }
   }
 
-  async function handleAddFact(event: React.FormEvent) {
-    event.preventDefault();
-    if (!newFactValue.trim()) return;
-    setBusyAction("add-fact");
-    setErrorMessage(null);
-    setStatusMessage(null);
-
-    try {
-      const res = await fetch("/api/profile/facts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: newFactType,
-          value: newFactValue,
-          confirmed: true,
-        }),
-      });
-      const json = (await res.json()) as {
-        fact?: ProfileFactDto;
-        error?: string;
-      };
-      if (!res.ok || !json.fact) {
-        setErrorMessage(json.error ?? "Failed to add fact.");
-        return;
-      }
-      const refresh = await fetch("/api/profile");
-      const refreshJson = (await refresh.json()) as { profile: ProfileDto | null };
-      syncQuestionsFromProfile(refreshJson.profile);
-      setNewFactValue("");
-      setStatusMessage("Manual fact added.");
-    } catch {
-      setErrorMessage("Network error while adding fact.");
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
-  async function handleToggleConfirm(fact: ProfileFactDto) {
-    setErrorMessage(null);
-    const res = await fetch(`/api/profile/facts/${fact.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ confirmed: !fact.confirmed }),
-    });
-    const json = (await res.json()) as {
-      fact?: ProfileFactDto;
-      error?: string;
-    };
-    if (!res.ok || !json.fact) {
-      setErrorMessage(json.error ?? "Failed to update fact.");
-      return;
-    }
-    setProfile((prev) =>
-      prev
-        ? {
-            ...prev,
-            facts: prev.facts.map((f) => (f.id === fact.id ? json.fact! : f)),
-          }
-        : prev
-    );
-  }
-
-  async function handleSaveFactEdit(factId: string) {
-    if (!editingFactValue.trim()) return;
-    setErrorMessage(null);
-    const res = await fetch(`/api/profile/facts/${factId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ value: editingFactValue, confirmed: true }),
-    });
-    const json = (await res.json()) as {
-      fact?: ProfileFactDto;
-      error?: string;
-    };
-    if (!res.ok || !json.fact) {
-      setErrorMessage(json.error ?? "Failed to save fact edit.");
-      return;
-    }
-    setProfile((prev) =>
-      prev
-        ? {
-            ...prev,
-            facts: prev.facts.map((f) => (f.id === factId ? json.fact! : f)),
-          }
-        : prev
-    );
-    setEditingFactId(null);
-    setEditingFactValue("");
-  }
-
-  async function handleDeleteFact(factId: string) {
-    setErrorMessage(null);
-    const res = await fetch(`/api/profile/facts/${factId}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) {
-      const json = (await res.json().catch(() => ({}))) as { error?: string };
-      setErrorMessage(json.error ?? "Failed to delete fact.");
-      return;
-    }
-    setProfile((prev) =>
-      prev
-        ? { ...prev, facts: prev.facts.filter((f) => f.id !== factId) }
-        : prev
-    );
-  }
-
-  async function handleConfirmAll() {
-    setBusyAction("confirm-all");
-    setErrorMessage(null);
-    try {
-      const res = await fetch("/api/profile/facts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "confirm_all" }),
-      });
-      if (!res.ok) {
-        setErrorMessage("Failed to confirm all facts.");
-        return;
-      }
-      setProfile((prev) =>
-        prev
-          ? {
-              ...prev,
-              facts: prev.facts.map((f) => ({ ...f, confirmed: true })),
-            }
-          : prev
-      );
-      setStatusMessage("All facts confirmed.");
-    } catch {
-      setErrorMessage("Network error while confirming facts.");
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
   async function handleConfirmSenderName() {
-    if (!senderName.trim()) {
-      setErrorMessage("Please enter your name before confirming.");
-      return;
-    }
-    setBusyAction("sender-name");
-    setErrorMessage(null);
-    setStatusMessage(null);
+    if (!senderName.trim()) return;
+    setBusyAction("confirm-name");
+    resetMessages();
     try {
       const res = await fetch("/api/profile", {
-        method: "PATCH",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           senderName: senderName.trim(),
-          confirmed: true,
+          confirmSenderName: true,
         }),
       });
       const json = (await res.json()) as {
@@ -360,7 +212,7 @@ export function BackgroundWorkspace({
         error?: string;
       };
       if (!res.ok || !json.profile) {
-        setErrorMessage(json.error ?? "Failed to confirm your name.");
+        setErrorMessage(json.error ?? "Failed to confirm sender name.");
         return;
       }
       syncQuestionsFromProfile(json.profile);
@@ -372,105 +224,249 @@ export function BackgroundWorkspace({
     }
   }
 
+  async function handleAddFact(event: React.FormEvent) {
+    event.preventDefault();
+    if (!newFactValue.trim()) return;
+    setBusyAction("add-fact");
+    resetMessages();
+    try {
+      const res = await fetch("/api/profile/facts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: newFactType,
+          value: newFactValue.trim(),
+          confirmed: true,
+        }),
+      });
+      const json = (await res.json()) as {
+        profile?: ProfileDto;
+        error?: string;
+      };
+      if (!res.ok || !json.profile) {
+        setErrorMessage(json.error ?? "Failed to add fact.");
+        return;
+      }
+      onProfileChange(json.profile);
+      setNewFactValue("");
+      setStatusMessage("Confirmed fact added.");
+    } catch {
+      setErrorMessage("Network error while adding fact.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleToggleConfirm(fact: ProfileFactDto) {
+    setBusyAction(`toggle-${fact.id}`);
+    resetMessages();
+    try {
+      const res = await fetch(`/api/profile/facts/${fact.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmed: !fact.confirmed }),
+      });
+      const json = (await res.json()) as {
+        profile?: ProfileDto;
+        error?: string;
+      };
+      if (!res.ok || !json.profile) {
+        setErrorMessage(json.error ?? "Failed to update fact confirmation.");
+        return;
+      }
+      onProfileChange(json.profile);
+    } catch {
+      setErrorMessage("Network error while updating fact.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleSaveFactEdit(factId: string) {
+    if (!editingFactValue.trim()) return;
+    setBusyAction(`edit-${factId}`);
+    resetMessages();
+    try {
+      const res = await fetch(`/api/profile/facts/${factId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          value: editingFactValue.trim(),
+          confirmed: true,
+        }),
+      });
+      const json = (await res.json()) as {
+        profile?: ProfileDto;
+        error?: string;
+      };
+      if (!res.ok || !json.profile) {
+        setErrorMessage(json.error ?? "Failed to edit fact.");
+        return;
+      }
+      onProfileChange(json.profile);
+      setEditingFactId(null);
+      setEditingFactValue("");
+      setStatusMessage("Fact updated and confirmed.");
+    } catch {
+      setErrorMessage("Network error while editing fact.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleDeleteFact(factId: string) {
+    setBusyAction(`delete-${factId}`);
+    resetMessages();
+    try {
+      const res = await fetch(`/api/profile/facts/${factId}`, {
+        method: "DELETE",
+      });
+      const json = (await res.json()) as {
+        profile?: ProfileDto;
+        error?: string;
+      };
+      if (!res.ok || !json.profile) {
+        setErrorMessage(json.error ?? "Failed to delete fact.");
+        return;
+      }
+      onProfileChange(json.profile);
+    } catch {
+      setErrorMessage("Network error while deleting fact.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleConfirmAll() {
+    setBusyAction("confirm-all");
+    resetMessages();
+    try {
+      const res = await fetch("/api/profile/facts", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmAll: true }),
+      });
+      const json = (await res.json()) as {
+        profile?: ProfileDto;
+        error?: string;
+      };
+      if (!res.ok || !json.profile) {
+        setErrorMessage(json.error ?? "Failed to confirm all facts.");
+        return;
+      }
+      onProfileChange(json.profile);
+      setStatusMessage("All extracted facts confirmed.");
+    } catch {
+      setErrorMessage("Network error while confirming all facts.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   const facts = profile?.facts ?? [];
   const confirmedCount = facts.filter((f) => f.confirmed).length;
   const unconfirmedCount = facts.length - confirmedCount;
+  const displayedError = errorMessage ?? externalErrorMessage;
+  const displayedStatus = statusMessage ?? externalStatusMessage;
+  const selectedCities = splitTags(citiesText).map((c) => c.toLowerCase());
+  const selectedSectors = splitTags(sectorsText).map((s) => s.toLowerCase());
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <Card>
+      <CardHeader className="border-b border-[var(--border-hairline)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
               Step 1 of 4
             </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-              Your Background & Preferences
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Upload your CV PDF or enter facts manually, answer 4 quick
-              questions, and confirm every fact before we rank Indian startup
-              founders by shared background.
+            <CardTitle className="font-display text-3xl font-normal sm:text-4xl">
+              Your Background &amp; Preferences
+            </CardTitle>
+            <p className="max-w-xl text-sm text-[var(--text-muted)]">
+              Upload your CV PDF or add facts directly, set your target role and
+              cities, and confirm each fact before ranking founders.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
+          {profile && !confirmDeleteOpen && (
+            <Button
               type="button"
-              onClick={() => void handleSampleProfile()}
-              disabled={busyAction !== null}
-              className="rounded-md bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              variant="destructive"
+              size="sm"
+              onClick={() => setConfirmDeleteOpen(true)}
             >
-              {busyAction === "sample"
-                ? "Loading sample..."
-                : "Try with a sample profile"}
-            </button>
-            {profile && !confirmDeleteOpen && (
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteOpen(true)}
-                className="rounded-md border border-red-200 bg-white px-3.5 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
-              >
-                Delete my data
-              </button>
-            )}
-          </div>
+              Delete my data
+            </Button>
+          )}
         </div>
 
+        <Progress
+          value={25}
+          label="Step 1 of 4 progress"
+          className="mt-4"
+        />
+
         {confirmDeleteOpen && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--danger-border)] bg-[var(--danger-tint)] p-4 text-sm text-[var(--danger)]">
             <span>
               Delete your workspace profile, confirmed facts, drafts, and
               tracker history permanently?
             </span>
-            <div className="flex gap-2">
-              <button
+            <div className="flex flex-wrap gap-2">
+              <Button
                 type="button"
+                variant="destructive"
+                size="sm"
                 onClick={() => void handleDeleteWorkspace()}
                 disabled={busyAction === "delete-ws"}
-                className="rounded-md bg-red-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-800"
               >
                 {busyAction === "delete-ws" ? "Deleting..." : "Confirm Delete"}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setConfirmDeleteOpen(false)}
-                className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         )}
-      </section>
+      </CardHeader>
 
-      {errorMessage && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {errorMessage}
-        </div>
-      )}
+      <CardContent className="space-y-10 pt-6 sm:pt-8">
+        {displayedError && (
+          <div
+            role="alert"
+            className="rounded-[12px] border border-[var(--danger-border)] bg-[var(--danger-tint)] px-4 py-3 text-sm text-[var(--danger)]"
+          >
+            {displayedError}
+          </div>
+        )}
 
-      {statusMessage && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {statusMessage}
-        </div>
-      )}
+        {displayedStatus && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-[12px] border border-[var(--accent)]/20 bg-[var(--accent-tint)] px-4 py-3 text-sm text-[var(--accent-tint-text)]"
+          >
+            {displayedStatus}
+          </div>
+        )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        {/* Section 1: CV Upload */}
+        <div className="space-y-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h3 className="text-base font-semibold text-[var(--text-primary)]">
               1. Upload CV (PDF)
-            </h2>
-            <p className="mt-1 text-xs text-slate-600">
+            </h3>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
               Max 5 MB, text-based PDF. Raw PDF files are discarded immediately
               after extraction and are never stored.
             </p>
           </div>
 
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <div className="rounded-[12px] border border-[var(--accent)]/15 bg-[var(--accent-tint)]/55 p-4 text-xs leading-relaxed text-[var(--text-primary)]">
             <strong>Privacy notice before upload:</strong>{" "}
             {aiConfigured
               ? "Extracted CV text is sent to the configured AI provider to pull structured facts (education, companies, skills, projects, interests). Your raw PDF is not saved."
@@ -480,7 +476,7 @@ export function BackgroundWorkspace({
           <div>
             <label
               htmlFor="cv-pdf-upload"
-              className="block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
             >
               Choose CV PDF
             </label>
@@ -490,54 +486,49 @@ export function BackgroundWorkspace({
               accept=".pdf,application/pdf"
               disabled={busyAction !== null}
               onChange={(e) => void handlePdfUpload(e)}
-              className="mt-1.5 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-slate-50 file:px-3 py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-100 disabled:opacity-50"
+              className="block w-full rounded-[12px] border border-[var(--border-hairline)] bg-white p-2 text-sm text-[var(--text-muted)] file:mr-4 file:min-h-9 file:cursor-pointer file:rounded-full file:border file:border-[var(--border-hairline)] file:bg-[var(--bg-section)] file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--text-primary)] hover:file:bg-[var(--accent-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 disabled:opacity-50"
             />
             {busyAction === "cv" && (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-[var(--text-muted)]">
                 Reading PDF and extracting facts...
               </p>
             )}
           </div>
 
           {extractionSummary && (
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-section)] p-4 text-xs text-[var(--text-primary)]">
               Extracted <strong>{extractionSummary.extractedCount}</strong>{" "}
               fact(s) ({extractionSummary.usedAi ? "AI extraction" : "local fallback"}
               ).
               {extractionSummary.fallbackReason && (
-                <p className="mt-1 text-slate-600">
+                <p className="mt-1 text-[var(--text-muted)]">
                   {extractionSummary.fallbackReason}
                 </p>
               )}
             </div>
           )}
-        </section>
+        </div>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">
-            2. Your Name & Preferences
-          </h2>
-          <form onSubmit={handleSaveQuestions} className="mt-3 space-y-3">
+        {/* Section 2: Name & Preferences */}
+        <div className="border-t border-[var(--border-hairline)] pt-8">
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">
+            2. Your Name &amp; Preferences
+          </h3>
+          <form onSubmit={handleSaveQuestions} className="mt-4 space-y-5">
             <div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="q-sender-name"
-                  className="block text-xs font-medium text-slate-700"
+                  className="text-sm font-medium text-[var(--text-primary)]"
                 >
                   Your name (used to sign email drafts) *
                 </label>
-                <span
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                    senderNameConfirmed
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-amber-100 text-amber-900"
-                  }`}
-                >
+                <Badge variant={senderNameConfirmed ? "success" : "warning"}>
                   {senderNameConfirmed ? "Confirmed" : "Needs confirmation"}
-                </span>
+                </Badge>
               </div>
-              <div className="mt-1 flex gap-2">
-                <input
+              <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                <Input
                   id="q-sender-name"
                   required
                   value={senderName}
@@ -546,17 +537,17 @@ export function BackgroundWorkspace({
                     setSenderNameConfirmed(false);
                   }}
                   placeholder="e.g., Kiran Sample"
-                  className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
                 />
                 {!senderNameConfirmed && senderName.trim() && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     onClick={() => void handleConfirmSenderName()}
                     disabled={busyAction !== null}
-                    className="shrink-0 rounded-md border border-emerald-700 px-2.5 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+                    className="shrink-0"
                   >
                     Confirm Name
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -564,54 +555,42 @@ export function BackgroundWorkspace({
             <div>
               <label
                 htmlFor="q-role"
-                className="block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
               >
                 Target role *
               </label>
-              <input
+              <Input
                 id="q-role"
                 required
                 value={targetRole}
                 onChange={(e) => setTargetRole(e.target.value)}
                 placeholder="e.g., Backend / Full-Stack Engineering Intern"
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
               />
             </div>
 
             <div>
               <label
                 htmlFor="q-cities"
-                className="block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
               >
                 Preferred cities (comma-separated) *
               </label>
-              <input
+              <Input
                 id="q-cities"
                 required
                 value={citiesText}
                 onChange={(e) => setCitiesText(e.target.value)}
                 placeholder="Bengaluru, Mumbai, Pune"
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
               />
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 {CITY_SUGGESTIONS.map((city) => (
-                  <button
+                  <Chip
                     key={city}
-                    type="button"
-                    onClick={() => {
-                      const current = splitTags(citiesText);
-                      if (
-                        !current.some(
-                          (c) => c.toLowerCase() === city.toLowerCase()
-                        )
-                      ) {
-                        setCitiesText([...current, city].join(", "));
-                      }
-                    }}
-                    className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-100"
+                    selected={selectedCities.includes(city.toLowerCase())}
+                    onClick={() => setCitiesText(toggleTag(citiesText, city))}
                   >
-                    + {city}
-                  </button>
+                    {city}
+                  </Chip>
                 ))}
               </div>
             </div>
@@ -619,37 +598,28 @@ export function BackgroundWorkspace({
             <div>
               <label
                 htmlFor="q-sectors"
-                className="block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
               >
                 Preferred sectors (comma-separated) *
               </label>
-              <input
+              <Input
                 id="q-sectors"
                 required
                 value={sectorsText}
                 onChange={(e) => setSectorsText(e.target.value)}
                 placeholder="Fintech, SaaS, Edtech"
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
               />
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 {SECTOR_SUGGESTIONS.map((sector) => (
-                  <button
+                  <Chip
                     key={sector}
-                    type="button"
-                    onClick={() => {
-                      const current = splitTags(sectorsText);
-                      if (
-                        !current.some(
-                          (s) => s.toLowerCase() === sector.toLowerCase()
-                        )
-                      ) {
-                        setSectorsText([...current, sector].join(", "));
-                      }
-                    }}
-                    className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-100"
+                    selected={selectedSectors.includes(sector.toLowerCase())}
+                    onClick={() =>
+                      setSectorsText(toggleTag(sectorsText, sector))
+                    }
                   >
-                    + {sector}
-                  </button>
+                    {sector}
+                  </Chip>
                 ))}
               </div>
             </div>
@@ -657,200 +627,208 @@ export function BackgroundWorkspace({
             <div>
               <label
                 htmlFor="q-interests"
-                className="block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
               >
                 Specific interests or themes
               </label>
-              <textarea
+              <Textarea
                 id="q-interests"
                 rows={2}
                 value={interestsSummary}
                 onChange={(e) => setInterestsSummary(e.target.value)}
                 placeholder="e.g., UPI infrastructure, dev tools, AI workflows"
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={busyAction !== null}
-              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-            >
-              {busyAction === "questions" ? "Saving..." : "Save Preferences"}
-            </button>
-          </form>
-        </section>
-      </div>
-
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              3. Confirm or Edit Your Facts ({confirmedCount}/{facts.length}{" "}
-              confirmed)
-            </h2>
-            <p className="text-xs text-slate-600">
-              Only confirmed facts are used for founder ranking and email
-              drafting.
-            </p>
-          </div>
-          {unconfirmedCount > 0 && (
-            <button
-              type="button"
-              onClick={() => void handleConfirmAll()}
-              disabled={busyAction !== null}
-              className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
-            >
-              Confirm All ({unconfirmedCount})
-            </button>
-          )}
-        </div>
-
-        <form
-          onSubmit={handleAddFact}
-          className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
-        >
-          <div>
-            <label
-              htmlFor="manual-fact-type"
-              className="block text-xs font-medium text-slate-700"
-            >
-              Fact Type
-            </label>
-            <select
-              id="manual-fact-type"
-              value={newFactType}
-              onChange={(e) => setNewFactType(e.target.value as FactType)}
-              className="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-            >
-              {factTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="min-w-48 flex-1">
-            <label
-              htmlFor="manual-fact-value"
-              className="block text-xs font-medium text-slate-700"
-            >
-              Add Fact Manually
-            </label>
-            <input
-              id="manual-fact-value"
-              value={newFactValue}
-              onChange={(e) => setNewFactValue(e.target.value)}
-              placeholder="e.g., IIT Delhi, Built Go microservice, PostgreSQL"
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={busyAction !== null || !newFactValue.trim()}
-            className="rounded-md bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-          >
-            Add Fact
-          </button>
-        </form>
-
-        {facts.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
-            No background facts yet. Upload a PDF CV, add facts manually, or
-            click <strong>Try with a sample profile</strong> above.
-          </div>
-        ) : (
-          <ul className="divide-y divide-slate-200">
-            {facts.map((fact) => (
-              <li
-                key={fact.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm"
+            <div>
+              <Button
+                type="submit"
+                disabled={busyAction !== null}
+                withArrow
               >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <input
-                    id={`confirm-${fact.id}`}
-                    type="checkbox"
-                    checked={fact.confirmed}
-                    onChange={() => void handleToggleConfirm(fact)}
-                    aria-label={`Confirm fact ${fact.value}`}
-                    className="h-4 w-4 rounded border-slate-300"
-                  />
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                    {fact.type}
-                  </span>
-                  <span className="rounded border border-slate-200 px-1.5 py-0.5 text-[11px] text-slate-500">
-                    {fact.source}
-                  </span>
-                  {editingFactId === fact.id ? (
-                    <div className="flex flex-1 gap-2">
-                      <input
-                        aria-label="Edit fact value"
-                        value={editingFactValue}
-                        onChange={(e) => setEditingFactValue(e.target.value)}
-                        className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void handleSaveFactEdit(fact.id)}
-                        className="rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white"
-                      >
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingFactId(null)}
-                        className="rounded border border-slate-300 px-2.5 py-1 text-xs"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <label
-                      htmlFor={`confirm-${fact.id}`}
-                      className={`truncate ${
-                        fact.confirmed ? "text-slate-900" : "text-slate-600"
-                      }`}
-                    >
-                      {fact.value}
-                    </label>
-                  )}
-                </div>
-
-                {editingFactId !== fact.id && (
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingFactId(fact.id);
-                        setEditingFactValue(fact.value);
-                      }}
-                      className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteFact(fact.id)}
-                      className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex justify-end border-t border-slate-200 pt-4">
-          <Link
-            href="/people"
-            className="inline-flex items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-          >
-            Continue to Step 2: Ranked People
-          </Link>
+                {busyAction === "questions" ? "Saving..." : "Save Preferences"}
+              </Button>
+            </div>
+          </form>
         </div>
-      </section>
-    </div>
+
+        {/* Section 3: Confirm or Edit Facts */}
+        <div className="space-y-5 border-t border-[var(--border-hairline)] pt-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                3. Confirm or Edit Your Facts ({confirmedCount}/{facts.length}{" "}
+                confirmed)
+              </h3>
+              <p className="mt-0.5 text-sm text-[var(--text-muted)]">
+                Only confirmed facts are used for founder ranking and email
+                drafting.
+              </p>
+            </div>
+            {unconfirmedCount > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleConfirmAll()}
+                disabled={busyAction !== null}
+              >
+                Confirm All ({unconfirmedCount})
+              </Button>
+            )}
+          </div>
+
+          <form
+            onSubmit={handleAddFact}
+            className="grid gap-3 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-section)] p-4 sm:grid-cols-[150px_1fr_auto] sm:items-end"
+          >
+            <div>
+              <label
+                htmlFor="manual-fact-type"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]"
+              >
+                Fact Type
+              </label>
+              <Select
+                id="manual-fact-type"
+                value={newFactType}
+                onChange={(e) => setNewFactType(e.target.value as FactType)}
+              >
+                {factTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <label
+                htmlFor="manual-fact-value"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]"
+              >
+                Add Fact Manually
+              </label>
+              <Input
+                id="manual-fact-value"
+                value={newFactValue}
+                onChange={(e) => setNewFactValue(e.target.value)}
+                placeholder="e.g., IIT Delhi, Built Go microservice, PostgreSQL"
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={busyAction !== null || !newFactValue.trim()}
+            >
+              Add Fact
+            </Button>
+          </form>
+
+          {facts.length === 0 ? (
+            <div className="rounded-[12px] border border-dashed border-[var(--border-hairline)] p-8 text-center text-sm text-[var(--text-muted)]">
+              No background facts yet. Upload a PDF CV, add facts manually, or
+              use the sample profile option in the hero above.
+            </div>
+          ) : (
+            <ul className="divide-y divide-[var(--border-hairline)]">
+              {facts.map((fact) => (
+                <li
+                  key={fact.id}
+                  className="flex flex-col gap-2.5 py-3.5 text-sm sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+                    <input
+                      id={`confirm-${fact.id}`}
+                      type="checkbox"
+                      checked={fact.confirmed}
+                      onChange={() => void handleToggleConfirm(fact)}
+                      aria-label={`Confirm fact ${fact.value}`}
+                      className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-[var(--border-hairline)] accent-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 sm:mt-0"
+                    />
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      <Badge variant="neutral">{fact.type}</Badge>
+                      <Badge variant="accent">{fact.source}</Badge>
+                      {editingFactId === fact.id ? (
+                        <div className="flex w-full flex-wrap gap-2 pt-1 sm:w-auto sm:flex-1 sm:pt-0">
+                          <Input
+                            aria-label="Edit fact value"
+                            value={editingFactValue}
+                            onChange={(e) => setEditingFactValue(e.target.value)}
+                            className="h-10 min-w-[180px] flex-1"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => void handleSaveFactEdit(fact.id)}
+                          >
+                            Save
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setEditingFactId(null)}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <label
+                          htmlFor={`confirm-${fact.id}`}
+                          className={`min-w-0 basis-full cursor-pointer break-words leading-snug sm:basis-auto sm:flex-1 ${
+                            fact.confirmed
+                              ? "text-[var(--text-primary)]"
+                              : "text-[var(--text-muted)]"
+                          }`}
+                        >
+                          {fact.value}
+                        </label>
+                      )}
+                    </div>
+                  </div>
+
+                  {editingFactId !== fact.id && (
+                    <div className="flex shrink-0 gap-2 pl-8 sm:pl-0">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setEditingFactId(fact.id);
+                          setEditingFactValue(fact.value);
+                        }}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => void handleDeleteFact(fact.id)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="flex justify-end border-t border-[var(--border-hairline)] pt-6">
+            <Link
+              href="/people"
+              className={buttonVariants({ variant: "primary" })}
+            >
+              <span>Continue to Step 2: Ranked People</span>
+              <ArrowRight
+                aria-hidden="true"
+                className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-[2px] motion-reduce:transition-none"
+              />
+            </Link>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

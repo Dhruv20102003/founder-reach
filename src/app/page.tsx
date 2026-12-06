@@ -1,4 +1,5 @@
-import { BackgroundWorkspace } from "@/components/profile/BackgroundWorkspace";
+import { HomeExperience } from "@/components/home/HomeExperience";
+import { HowItWorksStepper } from "@/components/home/HowItWorksStepper";
 import { FACT_TYPES, getWorkspaceProfile } from "@/modules/profile";
 import { createLlmProvider } from "@/platform/ai/openai-compatible";
 import { findExistingWorkspaceId } from "@/platform/auth/workspace-session";
@@ -19,10 +20,11 @@ export default async function HomePage() {
   const aiConfigured = createLlmProvider().isConfigured();
 
   return (
-    <BackgroundWorkspace
+    <HomeExperience
       initialProfile={initialProfile}
       aiConfigured={aiConfigured}
       factTypes={[...FACT_TYPES]}
+      howItWorksSlot={<HowItWorksStepper />}
     />
   );
 }

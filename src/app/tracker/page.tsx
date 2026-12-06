@@ -12,9 +12,11 @@ export default async function TrackerPage() {
   });
 
   return (
-    <TrackerView
-      initialData={initialData}
-      stages={[...OUTREACH_STAGES]}
-    />
+    <div className="fr-container py-8 sm:py-12">
+      <TrackerView
+        initialData={initialData}
+        stages={[...OUTREACH_STAGES]}
+      />
+    </div>
   );
 }

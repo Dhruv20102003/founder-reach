@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+
 export default function RootError({
   reset,
 }: {
@@ -7,24 +10,26 @@ export default function RootError({
   reset: () => void;
 }) {
   return (
-    <div
-      role="alert"
-      className="rounded-xl border border-red-200 bg-white p-6 shadow-sm"
-    >
-      <h1 className="text-lg font-semibold text-slate-900">
-        Something went wrong
-      </h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Please try again. If the issue persists, check your server configuration
-        and database connection.
-      </p>
-      <button
-        type="button"
-        onClick={() => reset()}
-        className="mt-4 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+    <div className="fr-container py-12 sm:py-16">
+      <Card
+        role="alert"
+        className="mx-auto max-w-xl border border-[var(--danger-border)]"
       >
-        Try Again
-      </button>
+        <CardContent className="p-8">
+          <h1 className="font-display text-3xl text-[var(--text-primary)]">
+            Something went wrong
+          </h1>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">
+            Please try again. If the issue persists, check your server
+            configuration and database connection.
+          </p>
+          <div className="mt-6">
+            <Button type="button" onClick={() => reset()}>
+              Try Again
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

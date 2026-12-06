@@ -1,11 +1,293 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
+  --bg-page: #ffffff;
+  --bg-section: #f7f8fa;
+  --text-primary: #0f1222;
+  --text-muted: #5b6275;
+  --accent: #2f3cff;
+  --accent-hover: #222fe6;
+  --accent-tint: #eef0ff;
+  --accent-tint-text: #1f2ab8;
+  --accent-ring: rgba(47, 60, 255, 0.32);
+  --border-hairline: #e6e8f0;
+  --danger: #b91c1c;
+  --danger-border: #f3c4c4;
+  --danger-tint: #fef2f2;
+  --success-tint: #ecfdf5;
+  --success-text: #065f46;
+  --warning-tint: #fffbeb;
+  --warning-text: #92400e;
+  --radius-card: 20px;
+  --radius-control: 12px;
+  --radius-pill: 9999px;
+  --shadow-soft: 0 10px 40px -12px rgba(30, 40, 120, 0.18);
+  --section-pad-y: 56px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --section-pad-y: 96px;
+  }
+}
+
+@theme inline {
+  --color-background: var(--bg-page);
+  --color-section: var(--bg-section);
+  --color-foreground: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-tint: var(--accent-tint);
+  --color-border: var(--border-hairline);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+  --shadow-soft: var(--shadow-soft);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+}
+
+.fr-container {
+  width: 100%;
+  max-width: 1120px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 640px) {
+  .fr-container {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+.fr-form-container {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.fr-section {
+  padding-top: var(--section-pad-y);
+  padding-bottom: var(--section-pad-y);
+}
+
+.fr-card {
+  background-color: var(--bg-page);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+}
+
+/* Layered soft blue -> lavender -> peach CSS gradient panel (no images) */
+.fr-gradient-panel {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, #f4f6ff 0%, #f6f1ff 48%, #fff4ec 100%);
+}
+
+.fr-gradient-orb-a {
+  position: absolute;
+  inset: -18% auto auto -10%;
+  width: 68%;
+  height: 78%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 40% 45%,
+    rgba(191, 207, 255, 0.72) 0%,
+    rgba(216, 205, 255, 0.42) 48%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  pointer-events: none;
+  will-change: transform;
+  animation: fr-drift-a 42s ease-in-out infinite alternate;
+}
+
+.fr-gradient-orb-b {
+  position: absolute;
+  inset: auto -12% -22% auto;
+  width: 66%;
+  height: 82%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 60% 55%,
+    rgba(255, 214, 192, 0.72) 0%,
+    rgba(232, 210, 255, 0.44) 50%,
+    rgba(255, 255, 255, 0) 78%
+  );
+  pointer-events: none;
+  will-change: transform;
+  animation: fr-drift-b 52s ease-in-out infinite alternate;
+}
+
+@keyframes fr-drift-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(4%, 6%, 0) scale(1.06);
+  }
+}
+
+@keyframes fr-drift-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-5%, -5%, 0) scale(1.08);
+  }
+}
+
+/* Pointer-only subtle hover lift */
+@media (hover: hover) and (pointer: fine) {
+  .fr-hover-lift {
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fr-hover-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Slow skeleton shimmer */
+.fr-skeleton {
+  background: linear-gradient(
+    90deg,
+    #f1f2f6 0%,
+    #f8f9fc 50%,
+    #f1f2f6 100%
+  );
+  background-size: 200% 100%;
+  animation: fr-shimmer 2.2s ease-in-out infinite;
+}
+
+@keyframes fr-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Reveal-on-scroll defaults: visible when JS is disabled; enhanced after hydration */
+.fr-reveal {
+  transition:
+    opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fr-reveal[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+}
+
+.fr-reveal[data-reveal="visible"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Chip selection spring micro-pop */
+@keyframes fr-chip-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.fr-chip-pop {
+  animation: fr-chip-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Staggered hero load reveal (first frame stays painted for LCP, disabled under reduced motion) */
+@keyframes fr-hero-enter {
+  from {
+    opacity: 0.02;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.fr-hero-enter {
+  animation: fr-hero-enter 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fr-hero-enter-1 {
+  animation: fr-hero-enter 440ms cubic-bezier(0.22, 1, 0.36, 1) 75ms both;
+}
+
+.fr-hero-enter-2 {
+  animation: fr-hero-enter 440ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+/* Crossfade when active preview step swaps */
+@keyframes fr-preview-swap {
+  from {
+    opacity: 0.2;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.fr-preview-swap {
+  animation: fr-preview-swap 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-gradient-orb-a,
+  .fr-gradient-orb-b,
+  .fr-skeleton,
+  .fr-chip-pop,
+  .fr-hero-enter,
+  .fr-hero-enter-1,
+  .fr-hero-enter-2,
+  .fr-preview-swap {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .fr-hover-lift,
+  .fr-reveal {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
 }

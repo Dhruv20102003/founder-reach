@@ -1,8 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input, Textarea } from "@/components/ui/input";
 import type { DraftDto, TestSendResultDto } from "@/modules/outreach";
+import { cn } from "@/lib/utils";
 
 interface DraftAndTestSendPanelProps {
   personId: string;
@@ -30,6 +36,7 @@ export function DraftAndTestSendPanel({
   const [draft, setDraft] = useState<DraftDto | null>(initialDraft);
   const [subject, setSubject] = useState(initialDraft?.subject ?? "");
   const [body, setBody] = useState(initialDraft?.body ?? "");
+  const [factsOpen, setFactsOpen] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -65,7 +72,7 @@ export function DraftAndTestSendPanel({
       setBody(json.draft.body);
       setStatusMessage(
         json.draft.notice ??
-          `Draft generated (${json.draft.generator}). Please review the facts used on the right.`
+          `Draft generated (${json.draft.generator}). Please review how this email was written below.`
       );
     } catch {
       setError("Network error while generating draft.");
@@ -142,120 +149,123 @@ export function DraftAndTestSendPanel({
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Step 3 of 4
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-slate-900">
-            Draft, Fact Review & Test Send
-          </h2>
-          <p className="text-xs text-slate-600">
-            Grounded in your confirmed facts and {companyName} / {founderName}
-            &apos;s stored profile. Target length: 60–100 words with one clear
-            ask.
-          </p>
+    <Card>
+      <CardHeader className="border-b border-[var(--border-hairline)]">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+              Step 3 of 4
+            </p>
+            <CardTitle className="font-display text-3xl font-normal">
+              Draft &amp; Test Send
+            </CardTitle>
+            <p className="text-xs text-[var(--text-muted)]">
+              Grounded in your confirmed facts and {companyName} / {founderName}
+              &apos;s stored profile. Target length: 60–100 words with one clear
+              ask.
+            </p>
+          </div>
+          <Button
+            type="button"
+            onClick={() => void handleGenerate()}
+            disabled={busyAction !== null}
+            withArrow
+          >
+            {busyAction === "generate"
+              ? "Generating..."
+              : draft
+                ? "Regenerate Draft"
+                : "Generate Draft"}
+          </Button>
         </div>
-        <button
-          type="button"
-          onClick={() => void handleGenerate()}
-          disabled={busyAction !== null}
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-        >
-          {busyAction === "generate"
-            ? "Generating..."
-            : draft
-              ? "Regenerate Draft"
-              : "Generate Draft"}
-        </button>
-      </div>
+      </CardHeader>
 
-      {lowOverlap && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <strong>Low overlap note:</strong> You and {founderName} do not have
-          direct matching overlap in your confirmed facts, so the draft uses an
-          honest, simpler outreach angle focused on {companyName}.
-        </div>
-      )}
+      <CardContent className="space-y-5 pt-6">
+        {lowOverlap && (
+          <div className="rounded-[12px] border border-[var(--accent)]/15 bg-[var(--accent-tint)]/55 p-3.5 text-xs leading-relaxed text-[var(--text-primary)]">
+            <strong>Low overlap note:</strong> You and {founderName} do not
+            have direct matching overlap in your confirmed facts, so the draft
+            uses an honest, simpler outreach angle focused on {companyName}.
+          </div>
+        )}
 
-      {draft?.tooFewFacts && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <strong>Short draft notice:</strong> Fewer than 60 words because only
-          a small set of confirmed facts is available. Add more confirmed facts
-          in Step 1 if you want additional detail (no filler claims are added).
-        </div>
-      )}
+        {draft?.tooFewFacts && (
+          <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--warning-tint)] p-3.5 text-xs leading-relaxed text-[var(--warning-text)]">
+            <strong>Short draft notice:</strong> Fewer than 60 words because
+            only a small set of confirmed facts is available. Add more confirmed
+            facts in Step 1 if you want additional detail (no filler claims are
+            added).
+          </div>
+        )}
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {error}
-        </div>
-      )}
+        {error && (
+          <div
+            role="alert"
+            className="rounded-[12px] border border-[var(--danger-border)] bg-[var(--danger-tint)] px-4 py-3 text-sm text-[var(--danger)]"
+          >
+            {error}
+          </div>
+        )}
 
-      {statusMessage && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          {statusMessage}
-        </div>
-      )}
+        {statusMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-[12px] border border-[var(--accent)]/20 bg-[var(--accent-tint)] px-4 py-3 text-sm text-[var(--accent-tint-text)]"
+          >
+            {statusMessage}
+          </div>
+        )}
 
-      {!draft && !subject && !body ? (
-        <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
-          Click <strong>Generate Draft</strong> to create a 60–100 word cold
-          email grounded in confirmed facts.
-        </div>
-      ) : (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-3 lg:col-span-2">
+        {!draft && !subject && !body ? (
+          <div className="rounded-[12px] border border-dashed border-[var(--border-hairline)] p-8 text-center text-sm text-[var(--text-muted)]">
+            Click <strong>Generate Draft</strong> to create a 60–100 word cold
+            email grounded in confirmed facts.
+          </div>
+        ) : (
+          <div className="space-y-5">
             <div>
               <label
                 htmlFor="draft-subject"
-                className="block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]"
               >
                 Subject (single line, no newlines)
               </label>
-              <input
+              <Input
                 id="draft-subject"
                 value={subject}
                 onChange={(e) =>
                   setSubject(e.target.value.replace(/[\r\n]+/g, " "))
                 }
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="draft-body"
-                  className="block text-xs font-medium text-slate-700"
+                  className="text-xs font-medium text-[var(--text-muted)]"
                 >
                   Email Body
                 </label>
-                <span
-                  className={`text-xs font-medium ${
-                    isWordCountInRange ? "text-emerald-700" : "text-amber-700"
-                  }`}
-                >
+                <Badge variant={isWordCountInRange ? "success" : "warning"}>
                   {wordCount} words (target: 60–100)
-                </span>
+                </Badge>
               </div>
-              <textarea
+              <Textarea
                 id="draft-body"
                 rows={10}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm leading-relaxed"
               />
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-              <strong>Test send lock:</strong> Clicking{" "}
-              <em>Send Test Email</em> sends a <code>[TEST]</code> copy strictly
-              to the server-configured allow-listed inbox (
+            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-section)] p-3.5 text-xs leading-relaxed text-[var(--text-muted)]">
+              <strong className="text-[var(--text-primary)]">
+                Test send lock:
+              </strong>{" "}
+              Clicking <em>Send Test Email</em> sends a <code>[TEST]</code> copy
+              strictly to the server-configured allow-listed inbox (
               <code>TEST_RECIPIENT_EMAIL</code>) with no CC/BCC. It never emails{" "}
               {founderName} and never marks them as contacted.
             </div>
@@ -263,7 +273,7 @@ export function DraftAndTestSendPanel({
             {hasPlaceholder && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                className="rounded-[12px] border border-[var(--danger-border)] bg-[var(--danger-tint)] px-3.5 py-2.5 text-xs text-[var(--danger)]"
               >
                 Replace placeholders like <code>[Your Name]</code> before saving
                 or sending a test email.
@@ -272,17 +282,18 @@ export function DraftAndTestSendPanel({
 
             <div className="flex flex-wrap items-center gap-3">
               {draft && (
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
                   onClick={() => void handleSave()}
                   disabled={busyAction !== null || hasPlaceholder}
-                  className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                 >
                   {busyAction === "save" ? "Saving..." : "Save Edits"}
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
+                variant="primary"
                 onClick={() => void handleTestSend()}
                 disabled={
                   busyAction !== null ||
@@ -290,99 +301,127 @@ export function DraftAndTestSendPanel({
                   !subject.trim() ||
                   !body.trim()
                 }
-                className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+                withArrow
               >
                 {busyAction === "test-send"
                   ? "Sending test..."
                   : "Send Test Email"}
-              </button>
+              </Button>
               {testSendResult && (
                 <Link
                   href="/tracker"
-                  className="text-sm font-medium text-slate-900 underline"
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[var(--accent)] underline underline-offset-4 hover:text-[var(--accent-hover)]"
                 >
-                  Open Step 4: Tracker →
+                  <span>Open Step 4: Tracker</span>
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
               )}
             </div>
-          </div>
 
-          <aside className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs">
-            <div>
-              <h3 className="font-semibold text-slate-900">
-                Facts Used for Review
-              </h3>
-              <p className="mt-0.5 text-slate-600">
-                Verify every claim in the email against these cited IDs.
-              </p>
-              {draft && (
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <span className="rounded bg-white px-2 py-0.5 font-medium text-slate-700 ring-1 ring-slate-200">
-                    Generator: {draft.generator}
+            {/* Collapsible "How this email was written" panel */}
+            <aside className="rounded-[16px] border border-[var(--border-hairline)] bg-[var(--bg-section)]">
+              <button
+                type="button"
+                aria-expanded={factsOpen}
+                aria-controls="how-email-written-panel"
+                onClick={() => setFactsOpen((open) => !open)}
+                className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-[16px] px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-[var(--text-primary)]">
+                    How this email was written
                   </span>
-                  {draft.edited && (
-                    <span className="rounded bg-white px-2 py-0.5 font-medium text-slate-700 ring-1 ring-slate-200">
-                      Edited
-                    </span>
+                  {draft && (
+                    <Badge variant="neutral">Generator: {draft.generator}</Badge>
                   )}
+                  {draft?.edited && <Badge variant="accent">Edited</Badge>}
+                </div>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(
+                    "h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 motion-reduce:transition-none",
+                    factsOpen && "rotate-180"
+                  )}
+                />
+              </button>
+
+              {factsOpen && (
+                <div
+                  id="how-email-written-panel"
+                  className="space-y-4 border-t border-[var(--border-hairline)] p-4 text-xs"
+                >
+                  <p className="text-[var(--text-muted)]">
+                    Verify every claim in the draft against the cited facts
+                    below.
+                  </p>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <h3 className="font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                        Your Confirmed Facts ({userFacts.length})
+                      </h3>
+                      {userFacts.length === 0 ? (
+                        <p className="mt-1.5 text-[var(--text-muted)]">
+                          None cited.
+                        </p>
+                      ) : (
+                        <ul className="mt-2 space-y-2">
+                          {userFacts.map((fact) => (
+                            <li
+                              key={fact.id}
+                              className="rounded-[12px] border border-[var(--border-hairline)] bg-white p-2.5"
+                            >
+                              <div className="font-mono text-[10px] text-[var(--text-muted)]">
+                                {fact.id}
+                              </div>
+                              <div className="font-medium text-[var(--text-primary)]">
+                                {fact.label}
+                              </div>
+                              <div className="text-[var(--text-muted)]">
+                                {fact.value}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div>
+                      <h3 className="font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                        Stored Recipient Facts ({recipientFacts.length})
+                      </h3>
+                      {recipientFacts.length === 0 ? (
+                        <p className="mt-1.5 text-[var(--text-muted)]">
+                          None cited.
+                        </p>
+                      ) : (
+                        <ul className="mt-2 space-y-2">
+                          {recipientFacts.map((fact) => (
+                            <li
+                              key={fact.id}
+                              className="rounded-[12px] border border-[var(--border-hairline)] bg-white p-2.5"
+                            >
+                              <div className="font-mono text-[10px] text-[var(--text-muted)]">
+                                {fact.id}
+                              </div>
+                              <div className="font-medium text-[var(--text-primary)]">
+                                {fact.label}
+                              </div>
+                              <div className="text-[var(--text-muted)]">
+                                {fact.value}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
-            </div>
-
-            <div>
-              <h4 className="font-semibold uppercase tracking-wide text-slate-600">
-                Your Confirmed Facts ({userFacts.length})
-              </h4>
-              {userFacts.length === 0 ? (
-                <p className="mt-1 text-slate-500">None cited.</p>
-              ) : (
-                <ul className="mt-1.5 space-y-1.5">
-                  {userFacts.map((fact) => (
-                    <li
-                      key={fact.id}
-                      className="rounded bg-white p-2 ring-1 ring-slate-200"
-                    >
-                      <div className="font-mono text-[10px] text-slate-400">
-                        {fact.id}
-                      </div>
-                      <div className="font-medium text-slate-800">
-                        {fact.label}
-                      </div>
-                      <div className="text-slate-600">{fact.value}</div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div>
-              <h4 className="font-semibold uppercase tracking-wide text-slate-600">
-                Stored Recipient Facts ({recipientFacts.length})
-              </h4>
-              {recipientFacts.length === 0 ? (
-                <p className="mt-1 text-slate-500">None cited.</p>
-              ) : (
-                <ul className="mt-1.5 space-y-1.5">
-                  {recipientFacts.map((fact) => (
-                    <li
-                      key={fact.id}
-                      className="rounded bg-white p-2 ring-1 ring-slate-200"
-                    >
-                      <div className="font-mono text-[10px] text-slate-400">
-                        {fact.id}
-                      </div>
-                      <div className="font-medium text-slate-800">
-                        {fact.label}
-                      </div>
-                      <div className="text-slate-600">{fact.value}</div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </aside>
-        </div>
-      )}
-    </section>
+            </aside>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

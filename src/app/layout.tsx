@@ -1,7 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Instrument_Serif, Inter } from "next/font/google";
 import { StepFlowNav } from "@/components/StepFlowNav";
 import "./globals.css";
+
+const instrumentSerif = Instrument_Serif({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-instrument-serif",
+});
+
+const inter = Inter({
+  weight: ["400", "600"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
 
 export const metadata: Metadata = {
   title: "Founder Reach — Cold Outreach for Indian Startups",
@@ -15,22 +29,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <Link
-              href="/"
-              className="text-lg font-semibold tracking-tight text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-            >
-              Founder Reach
-            </Link>
-            <StepFlowNav />
-          </div>
-        </header>
-        <main className="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
-          {children}
-        </main>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${instrumentSerif.variable} ${inter.variable}`}
+    >
+      <body className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[var(--accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:outline-none"
+        >
+          Skip to content
+        </a>
+        <StepFlowNav />
+        <main id="main-content">{children}</main>
       </body>
     </html>
   );

@@ -11,5 +11,9 @@ export default async function PeoplePage() {
     pageSize: 20,
   });
 
-  return <RankedPeopleView initialData={initialData} />;
+  return (
+    <div className="fr-container py-8 sm:py-12">
+      <RankedPeopleView initialData={initialData} />
+    </div>
+  );
 }

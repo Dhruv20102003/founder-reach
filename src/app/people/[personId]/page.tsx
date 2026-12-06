@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { DraftAndTestSendPanel } from "@/components/outreach/DraftAndTestSendPanel";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { getFounderProfileDetail } from "@/modules/matching";
 import { getLatestPersonDraft } from "@/modules/outreach";
 import { findExistingWorkspaceId } from "@/platform/auth/workspace-session";
@@ -17,6 +22,16 @@ function splitDisplayList(value: string | null): string[] {
     .split(";")
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+function emailStatusVariant(
+  status: string | null
+): "success" | "accent" | "warning" | "neutral" {
+  const s = (status ?? "").toLowerCase();
+  if (s === "verified" || s === "valid") return "success";
+  if (s === "likely" || s === "mx_ok") return "accent";
+  if (s === "unverified" || s === "unknown") return "warning";
+  return "neutral";
 }
 
 export default async function FounderProfilePage({
@@ -46,265 +61,301 @@ export default async function FounderProfilePage({
   const techItems = splitDisplayList(detail.companyTechStack);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/people"
-          className="text-sm font-medium text-slate-600 hover:text-slate-900"
-        >
-          ← Back to Ranked People
-        </Link>
-        <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
-          Match Score: {detail.score} pts
-        </span>
+    <div className="fr-container space-y-8 py-8 sm:py-12">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/people"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            <span>Back to Ranked People</span>
+          </Link>
+
+          <Badge variant={detail.score > 0 ? "solidAccent" : "neutral"}>
+            Match Score: {detail.score} pts
+          </Badge>
+        </div>
+        <Progress value={75} label="Step 3 of 4 progress" />
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">
-          {detail.personName}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          {detail.personRole ?? NOT_ADDED} at{" "}
-          <strong className="font-semibold text-slate-800">
-            {detail.companyName}
-          </strong>
-        </p>
-
-        <div className="mt-5 grid gap-6 md:grid-cols-2">
-          <div className="space-y-3 text-sm">
-            <h2 className="font-semibold text-slate-900">Founder Background</h2>
-            <div>
-              <span className="text-xs font-medium uppercase text-slate-500">
-                Summary
-              </span>
-              <p className="mt-0.5 text-slate-700">
-                {detail.personBackground ?? NOT_ADDED}
+      {/* Desktop: 2 columns (profile left, sticky draft panel right); stacked on phones */}
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-6 lg:col-span-5">
+          <Card>
+            <CardHeader className="border-b border-[var(--border-hairline)]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+                Founder &amp; Startup
               </p>
-            </div>
-            <div>
-              <span className="text-xs font-medium uppercase text-slate-500">
-                Experience
-              </span>
-              {experienceItems.length === 0 ? (
-                <p className="mt-0.5 text-slate-500">{NOT_ADDED}</p>
-              ) : (
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
-                  {experienceItems.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div>
-              <span className="text-xs font-medium uppercase text-slate-500">
-                Education
-              </span>
-              {educationItems.length === 0 ? (
-                <p className="mt-0.5 text-slate-500">{NOT_ADDED}</p>
-              ) : (
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
-                  {educationItems.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div>
-              <span className="text-xs font-medium uppercase text-slate-500">
-                Founder Source
-              </span>
-              {detail.personSourceUrl ? (
-                <p className="mt-0.5">
-                  <a
-                    href={detail.personSourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-slate-900 underline"
-                  >
-                    {detail.personSourceUrl}
-                  </a>
+              <h1 className="font-display text-3xl font-normal tracking-tight text-[var(--text-primary)] sm:text-4xl">
+                {detail.personName}
+              </h1>
+              <p className="text-sm text-[var(--text-muted)]">
+                {detail.personRole ?? NOT_ADDED} at{" "}
+                <strong className="font-semibold text-[var(--text-primary)]">
+                  {detail.companyName}
+                </strong>
+              </p>
+            </CardHeader>
+
+            <CardContent className="space-y-6 pt-6 text-sm">
+              <div className="space-y-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Founder Background
+                </h2>
+                <div>
+                  <span className="text-xs font-medium text-[var(--text-muted)]">
+                    Summary
+                  </span>
+                  <p className="mt-0.5 text-[var(--text-primary)]">
+                    {detail.personBackground ?? NOT_ADDED}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-xs font-medium text-[var(--text-muted)]">
+                    Experience
+                  </span>
+                  {experienceItems.length === 0 ? (
+                    <p className="mt-0.5 text-[var(--text-muted)]">{NOT_ADDED}</p>
+                  ) : (
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-[var(--text-primary)]">
+                      {experienceItems.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <span className="text-xs font-medium text-[var(--text-muted)]">
+                    Education
+                  </span>
+                  {educationItems.length === 0 ? (
+                    <p className="mt-0.5 text-[var(--text-muted)]">{NOT_ADDED}</p>
+                  ) : (
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-[var(--text-primary)]">
+                      {educationItems.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {detail.personSourceUrl && (
+                  <div>
+                    <span className="text-xs font-medium text-[var(--text-muted)]">
+                      Founder Source
+                    </span>
+                    <p className="mt-0.5 break-all">
+                      <a
+                        href={detail.personSourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center py-1 text-[var(--accent)] underline underline-offset-4 sm:min-h-0 sm:py-0"
+                      >
+                        {detail.personSourceUrl}
+                      </a>
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3 border-t border-[var(--border-hairline)] pt-5">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Company
+                </h2>
+                <dl className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <dt className="text-xs font-medium text-[var(--text-muted)]">
+                        City
+                      </dt>
+                      <dd className="text-[var(--text-primary)]">
+                        {detail.companyCity ?? NOT_ADDED}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-[var(--text-muted)]">
+                        Sector
+                      </dt>
+                      <dd className="text-[var(--text-primary)]">
+                        {detail.companySector ?? NOT_ADDED}
+                      </dd>
+                    </div>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-[var(--text-muted)]">
+                      Product
+                    </dt>
+                    <dd className="text-[var(--text-primary)]">
+                      {detail.companyOneLineProduct ?? NOT_ADDED}
+                    </dd>
+                  </div>
+                  {detail.companyWhyChosen && (
+                    <div>
+                      <dt className="text-xs font-medium text-[var(--text-muted)]">
+                        Why Chosen
+                      </dt>
+                      <dd className="text-[var(--text-primary)]">
+                        {detail.companyWhyChosen}
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt className="text-xs font-medium text-[var(--text-muted)]">
+                      Tech Stack
+                    </dt>
+                    <dd className="mt-1.5 flex flex-wrap gap-1.5">
+                      {techItems.length === 0 ? (
+                        <span className="text-[var(--text-muted)]">
+                          {NOT_ADDED}
+                        </span>
+                      ) : (
+                        techItems.map((tech) => (
+                          <Badge key={tech} variant="neutral">
+                            {tech}
+                          </Badge>
+                        ))
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-[var(--text-muted)]">
+                      Website
+                    </dt>
+                    <dd className="break-all">
+                      {detail.companyWebsite ? (
+                        <a
+                          href={detail.companyWebsite}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-11 items-center py-1 text-[var(--accent)] underline underline-offset-4 sm:min-h-0 sm:py-0"
+                        >
+                          {detail.companyWebsite}
+                        </a>
+                      ) : (
+                        <span className="text-[var(--text-muted)]">
+                          {NOT_ADDED}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                  {detail.companySourceUrl && (
+                    <div>
+                      <dt className="text-xs font-medium text-[var(--text-muted)]">
+                        Company Source
+                      </dt>
+                      <dd className="break-all">
+                        <a
+                          href={detail.companySourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-11 items-center py-1 text-[var(--accent)] underline underline-offset-4 sm:min-h-0 sm:py-0"
+                        >
+                          {detail.companySourceUrl}
+                        </a>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="space-y-3 p-6">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                Shared Points ({detail.score} pts)
+              </h2>
+              {detail.reasons.length === 0 ? (
+                <p className="text-sm text-[var(--text-muted)]">
+                  No direct overlap found with your confirmed facts yet. You can
+                  still send a concise, honest outreach note focused on their
+                  product.
                 </p>
               ) : (
-                <p className="mt-0.5 text-slate-500">{NOT_ADDED}</p>
+                <ul className="space-y-2 text-sm">
+                  {detail.reasons.map((r) => (
+                    <li
+                      key={r.signalId}
+                      className="rounded-[12px] bg-[var(--bg-section)] p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          {r.label}
+                        </span>
+                        <Badge variant="accent">+{r.points} pts</Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
+                        {r.reason}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               )}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
-          <div className="space-y-3 text-sm">
-            <h2 className="font-semibold text-slate-900">Company</h2>
-            <dl className="space-y-2">
+          <Card>
+            <CardContent className="space-y-3 p-6">
               <div>
-                <dt className="text-xs font-medium uppercase text-slate-500">
-                  Website
-                </dt>
-                <dd className="text-slate-700">
-                  {detail.companyWebsite ? (
-                    <a
-                      href={detail.companyWebsite}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-slate-900 underline"
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                  Contact &amp; Email Status
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  Emails are masked on public pages for privacy.
+                </p>
+              </div>
+              {detail.emails.length === 0 ? (
+                <p className="text-sm text-[var(--text-muted)]">{NOT_ADDED}</p>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {detail.emails.map((email, idx) => (
+                    <li
+                      key={`${email.maskedEmail}-${idx}`}
+                      className="rounded-[12px] bg-[var(--bg-section)] p-3"
                     >
-                      {detail.companyWebsite}
-                    </a>
-                  ) : (
-                    NOT_ADDED
-                  )}
-                </dd>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <dt className="text-xs font-medium uppercase text-slate-500">
-                    City
-                  </dt>
-                  <dd className="text-slate-700">
-                    {detail.companyCity ?? NOT_ADDED}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase text-slate-500">
-                    Sector
-                  </dt>
-                  <dd className="text-slate-700">
-                    {detail.companySector ?? NOT_ADDED}
-                  </dd>
-                </div>
-              </div>
-              <div>
-                <dt className="text-xs font-medium uppercase text-slate-500">
-                  Tech Stack
-                </dt>
-                <dd className="mt-1 flex flex-wrap gap-1.5">
-                  {techItems.length === 0 ? (
-                    <span className="text-slate-500">{NOT_ADDED}</span>
-                  ) : (
-                    techItems.map((tech) => (
-                      <span
-                        key={tech}
-                        className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
-                      >
-                        {tech}
-                      </span>
-                    ))
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium uppercase text-slate-500">
-                  Product
-                </dt>
-                <dd className="text-slate-700">
-                  {detail.companyOneLineProduct ?? NOT_ADDED}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium uppercase text-slate-500">
-                  Why Chosen
-                </dt>
-                <dd className="text-slate-700">
-                  {detail.companyWhyChosen ?? NOT_ADDED}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium uppercase text-slate-500">
-                  Company Source
-                </dt>
-                <dd className="text-slate-700">
-                  {detail.companySourceUrl ? (
-                    <a
-                      href={detail.companySourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-slate-900 underline"
-                    >
-                      {detail.companySourceUrl}
-                    </a>
-                  ) : (
-                    NOT_ADDED
-                  )}
-                </dd>
-              </div>
-            </dl>
-          </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-xs text-[var(--text-primary)]">
+                          {email.maskedEmail}
+                        </span>
+                        <Badge variant={emailStatusVariant(email.status)}>
+                          Status: {email.status}
+                        </Badge>
+                      </div>
+                      {(email.mxStatus || email.source) && (
+                        <div className="mt-1.5 text-xs text-[var(--text-muted)]">
+                          {email.mxStatus ? `MX: ${email.mxStatus}` : ""}
+                          {email.mxStatus && email.source ? " · " : ""}
+                          {email.source ? `Source: ${email.source}` : ""}
+                        </div>
+                      )}
+                      {email.evidenceUrl && (
+                        <a
+                          href={email.evidenceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex min-h-11 items-center py-1 text-xs text-[var(--accent)] underline underline-offset-4 sm:min-h-0 sm:py-0"
+                        >
+                          Evidence link
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
         </div>
-      </section>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">
-            Shared Points ({detail.score} pts)
-          </h2>
-          {detail.reasons.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-600">
-              No direct overlap found with your confirmed facts yet. You can
-              still send a concise, honest outreach note focused on their
-              product.
-            </p>
-          ) : (
-            <ul className="mt-3 space-y-2 text-sm">
-              {detail.reasons.map((r) => (
-                <li
-                  key={r.signalId}
-                  className="rounded-md border border-slate-100 bg-slate-50 p-2.5"
-                >
-                  <div className="font-medium text-slate-900">
-                    +{r.points} pts — {r.label}
-                  </div>
-                  <div className="text-xs text-slate-600">{r.reason}</div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">
-            Contact & Email Status
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Emails are masked on public pages for privacy.
-          </p>
-          {detail.emails.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-600">{NOT_ADDED}</p>
-          ) : (
-            <ul className="mt-3 space-y-2 text-sm">
-              {detail.emails.map((email, idx) => (
-                <li
-                  key={`${email.maskedEmail}-${idx}`}
-                  className="rounded-md border border-slate-100 bg-slate-50 p-2.5"
-                >
-                  <div className="font-mono text-xs text-slate-900">
-                    {email.maskedEmail}
-                  </div>
-                  <div className="mt-1 text-xs text-slate-600">
-                    Status: <strong>{email.status}</strong>
-                    {email.mxStatus ? ` • MX: ${email.mxStatus}` : ""}
-                    {email.source ? ` • Source: ${email.source}` : ""}
-                  </div>
-                  {email.evidenceUrl && (
-                    <a
-                      href={email.evidenceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 inline-block text-xs text-slate-700 underline"
-                    >
-                      Evidence link
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <div className="lg:sticky lg:top-24 lg:col-span-7">
+          <DraftAndTestSendPanel
+            personId={detail.personId}
+            founderName={detail.personName}
+            companyName={detail.companyName}
+            initialDraft={initialDraft}
+            lowOverlap={detail.reasons.length === 0}
+          />
+        </div>
       </div>
-
-      <DraftAndTestSendPanel
-        personId={detail.personId}
-        founderName={detail.personName}
-        companyName={detail.companyName}
-        initialDraft={initialDraft}
-        lowOverlap={detail.reasons.length === 0}
-      />
     </div>
   );
 }
