@@ -101,6 +101,7 @@ export async function createOrRegenerateDraft(
     factsUsed: generated.factsUsed,
     generator: generated.generator,
     lowOverlap: generated.lowOverlap,
+    tooFewFacts: generated.tooFewFacts,
     notice: generated.notice,
   });
 }

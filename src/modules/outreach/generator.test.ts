@@ -3,13 +3,8 @@ import type { FounderProfileDetailDto } from "@/modules/matching";
 import type { ProfileFactDto } from "@/modules/profile";
 import { NoopLlmProvider } from "@/platform/ai/openai-compatible";
 import { LlmProviderError, type LlmProvider } from "@/platform/ai/provider";
-import { generateGroundedDraft, validateAiDraftOutput } from "./generator";
-import {
-  MAX_DRAFT_WORDS,
-  MIN_DRAFT_WORDS,
-  buildGroundedFactMap,
-  countWords,
-} from "./template";
+import { generateGroundedDraft, validateAiAskOutput } from "./generator";
+import { MAX_DRAFT_WORDS, MIN_DRAFT_WORDS, countWords } from "./template";
 
 const SENDER_NAME = "Kiran Sample";
 
@@ -21,26 +16,50 @@ const founderDetail: FounderProfileDetailDto = {
   companyDomain: "sample-fintech.example",
   companyCity: "Bengaluru",
   companySector: "Fintech",
-  companyTechStack: "TypeScript; PostgreSQL",
+  companyTechStack: "TypeScript; PostgreSQL; Next.js",
   companyOneLineProduct: "UPI reconciliation API for small merchants",
   companyWhyChosen: "Growing payments team",
   companySourceUrl: "https://sample-fintech.example/team",
   personName: "Aarav Sample",
   personRole: "Co-founder & CEO",
-  personBackground: "Built merchant payments APIs",
-  personExperience: "FinOps Studio (Backend)",
+  personBackground: "Built merchant payment APIs",
+  personExperience: "PayGrid (Product)",
   personEducation: "IIT Bombay (B.Tech CS)",
   personSourceUrl: "https://sample-fintech.example/team",
   emails: [],
-  score: 45,
+  score: 70,
   reasons: [
     {
       signalId: "skills",
       label: "Tech & Skills Overlap",
       points: 20,
       reason: "Shared tech stack/skills: TypeScript, PostgreSQL",
-      evidenceFactIds: ["uf-1"],
+      evidenceFactIds: ["uf-1", "uf-2"],
       recipientFieldIds: ["company.tech_stack"],
+    },
+    {
+      signalId: "sector",
+      label: "Sector Alignment",
+      points: 20,
+      reason: "Target sector matches company sector (Fintech)",
+      evidenceFactIds: ["uf-3"],
+      recipientFieldIds: ["company.sector"],
+    },
+    {
+      signalId: "city",
+      label: "City Match",
+      points: 15,
+      reason: "Preferred city matches company location (Bengaluru)",
+      evidenceFactIds: ["uf-4"],
+      recipientFieldIds: ["company.city"],
+    },
+    {
+      signalId: "education",
+      label: "College & Education",
+      points: 15,
+      reason: "Shared educational background (IIT Bombay)",
+      evidenceFactIds: ["uf-5"],
+      recipientFieldIds: ["person.education"],
     },
   ],
   confirmedFactsUsed: [],
@@ -58,8 +77,48 @@ const confirmedFacts: ProfileFactDto[] = [
   {
     id: "uf-2",
     profileId: "prof-1",
+    type: "skill",
+    value: "PostgreSQL",
+    source: "cv",
+    confirmed: true,
+  },
+  {
+    id: "uf-3",
+    profileId: "prof-1",
+    type: "sector",
+    value: "Fintech",
+    source: "answer",
+    confirmed: true,
+  },
+  {
+    id: "uf-4",
+    profileId: "prof-1",
+    type: "city",
+    value: "Bengaluru",
+    source: "answer",
+    confirmed: true,
+  },
+  {
+    id: "uf-5",
+    profileId: "prof-1",
     type: "education",
     value: "IIT Bombay (B.Tech CS)",
+    source: "cv",
+    confirmed: true,
+  },
+  {
+    id: "uf-6",
+    profileId: "prof-1",
+    type: "company",
+    value: "FinOps Studio (Backend Intern)",
+    source: "cv",
+    confirmed: true,
+  },
+  {
+    id: "uf-7",
+    profileId: "prof-1",
+    type: "project",
+    value: "Open-source UPI reconciliation CLI",
     source: "cv",
     confirmed: true,
   },
@@ -73,80 +132,58 @@ const confirmedFacts: ProfileFactDto[] = [
   },
 ];
 
-function makeSignedNinetyWordBody(extra = ""): string {
-  const words = Array.from({ length: 88 }, (_, idx) => `word${idx + 1}`);
-  return `${words.join(" ")} ${extra}\n\nThanks,\n${SENDER_NAME}`.trim();
-}
-
-describe("outreach draft fact validation, style rules & fallback", () => {
-  it("excludes unconfirmed user facts and rejects unknown factIds, placeholders, and banned buzzwords", () => {
-    const factMap = buildGroundedFactMap(
-      confirmedFacts,
-      founderDetail,
-      SENDER_NAME
-    );
-    expect(factMap.has("u:sender_name")).toBe(true);
-    expect(factMap.has("u:uf-1")).toBe(true);
-    expect(factMap.has("r:company.tech_stack")).toBe(true);
-    expect(factMap.has("u:uf-unconfirmed")).toBe(false);
-
-    const badFact = validateAiDraftOutput(
+describe("deterministic intro/shared-points + AI subject/ask validation", () => {
+  it("validates AI output contains only subject and a single claim-free sentence ask", () => {
+    const valid = validateAiAskOutput(
       JSON.stringify({
-        subject: "Internship chat",
-        body: makeSignedNinetyWordBody(),
-        factIds: ["u:uf-1", "u:uf-unconfirmed"],
-      }),
-      factMap,
-      SENDER_NAME
+        subject: "Backend internship inquiry for Sample Fintech Labs",
+        ask: "Would you have 15 minutes for a call about internship opportunities at Sample Fintech Labs?",
+      })
     );
-    expect(badFact.ok).toBe(false);
+    expect(valid.ok).toBe(true);
 
-    const placeholderDraft = validateAiDraftOutput(
-      JSON.stringify({
-        subject: "Internship chat",
-        body: `${Array.from({ length: 88 }, (_, i) => `word${i}`).join(" ")}\n\nThanks,\n[Your Name]`,
-        factIds: ["u:uf-1"],
-      }),
-      factMap,
-      SENDER_NAME
-    );
-    expect(placeholderDraft.ok).toBe(false);
-
-    for (const banned of ["resonates", "excited", "impressed"]) {
-      const buzzDraft = validateAiDraftOutput(
+    // Multi-sentence ask rejected
+    expect(
+      validateAiAskOutput(
         JSON.stringify({
           subject: "Internship chat",
-          body: makeSignedNinetyWordBody(`I am ${banned} by your work.`),
-          factIds: ["u:uf-1"],
-        }),
-        factMap,
-        SENDER_NAME
-      );
-      expect(buzzDraft.ok).toBe(false);
+          ask: "I saw your product. Would you have 15 minutes for a call?",
+        })
+      ).ok
+    ).toBe(false);
+
+    // Unsupported claims or banned words rejected
+    for (const badAsk of [
+      "I am excited to chat for 15 minutes about your company?",
+      "Since I currently build fintech systems, can we talk for 15 minutes?",
+      "Given your background and daily work, can we have a quick call?",
+      "Can we schedule a 15-minute call for [Your Name]?",
+    ]) {
+      expect(
+        validateAiAskOutput(
+          JSON.stringify({
+            subject: "Internship chat",
+            ask: badAsk,
+          })
+        ).ok
+      ).toBe(false);
     }
   });
 
-  it("retries once on placeholder or unknown factId and succeeds when retry fixes it", async () => {
+  it("retries once on invalid AI ask and falls back to fixed ask on second failure or 429", async () => {
     const completeJson = vi
       .fn()
       .mockResolvedValueOnce({
         rawJsonText: JSON.stringify({
-          subject: "Sample Fintech — Backend Intern",
-          body: `${Array.from({ length: 88 }, (_, i) => `word${i}`).join(" ")} [Your Name]`,
-          factIds: ["u:uf-1"],
+          subject: "Sample Fintech Labs inquiry",
+          ask: "I am currently impressed by your team. Can we chat soon?",
         }),
         model: "mock-model",
       })
       .mockResolvedValueOnce({
         rawJsonText: JSON.stringify({
-          subject: "Sample Fintech — Backend Intern",
-          body: makeSignedNinetyWordBody(),
-          factIds: [
-            "u:sender_name",
-            "u:uf-1",
-            "r:company.tech_stack",
-            "r:person.name",
-          ],
+          subject: "Sample Fintech Labs — Backend internship",
+          ask: "Would you be open to a 15-minute call about a backend internship at Sample Fintech Labs?",
         }),
         model: "mock-model",
       });
@@ -170,26 +207,11 @@ describe("outreach draft fact validation, style rules & fallback", () => {
     expect(completeJson).toHaveBeenCalledTimes(2);
     expect(result.generator).toBe("ai");
     expect(result.body).toContain(SENDER_NAME);
-    expect(result.factsUsed.some((f) => f.side === "user")).toBe(true);
-    expect(result.factsUsed.some((f) => f.side === "recipient")).toBe(true);
-  });
+    expect(result.body).not.toMatch(
+      /\b(currently|daily|resonates?|excited|impressed)\b/i
+    );
 
-  it("falls back to 80-130 word grounded template signed with senderName on no key or 429", async () => {
-    const noKeyResult = await generateGroundedDraft({
-      founder: founderDetail,
-      confirmedUserFacts: confirmedFacts,
-      senderName: SENDER_NAME,
-      targetRole: "Backend Intern",
-      defaultAsk: "Ask for a 15-minute chat",
-      provider: new NoopLlmProvider(),
-    });
-    expect(noKeyResult.generator).toBe("template");
-    expect(noKeyResult.body).toContain(SENDER_NAME);
-    expect(noKeyResult.body).not.toMatch(/\b(resonates?|excited|impressed)\b/i);
-    expect(countWords(noKeyResult.body)).toBeGreaterThanOrEqual(MIN_DRAFT_WORDS);
-    expect(countWords(noKeyResult.body)).toBeLessThanOrEqual(MAX_DRAFT_WORDS);
-
-    const rateLimitedProvider: LlmProvider = {
+    const rateLimited: LlmProvider = {
       id: "mock",
       modelName: "mock-model",
       isConfigured: () => true,
@@ -198,26 +220,21 @@ describe("outreach draft fact validation, style rules & fallback", () => {
         .mockRejectedValue(new LlmProviderError("429", { status: 429 })),
     };
 
-    const limitedResult = await generateGroundedDraft({
+    const fallback = await generateGroundedDraft({
       founder: founderDetail,
       confirmedUserFacts: confirmedFacts,
       senderName: SENDER_NAME,
       targetRole: "Backend Intern",
       defaultAsk: "Ask for a 15-minute chat",
-      provider: rateLimitedProvider,
+      provider: rateLimited,
     });
-    expect(limitedResult.generator).toBe("template");
-    expect(limitedResult.notice).toContain("429");
+    expect(fallback.generator).toBe("template");
+    expect(fallback.notice).toContain("429");
   });
 
-  it("writes an honest simpler template when overlap reasons are empty", async () => {
-    const noOverlapFounder: FounderProfileDetailDto = {
-      ...founderDetail,
-      score: 0,
-      reasons: [],
-    };
+  it("uses at most 2 strongest shared points and lists only facts present in final text", async () => {
     const result = await generateGroundedDraft({
-      founder: noOverlapFounder,
+      founder: founderDetail,
       confirmedUserFacts: confirmedFacts,
       senderName: SENDER_NAME,
       targetRole: "Backend Intern",
@@ -225,10 +242,57 @@ describe("outreach draft fact validation, style rules & fallback", () => {
       provider: new NoopLlmProvider(),
     });
 
-    expect(result.lowOverlap).toBe(true);
-    expect(result.body).toMatch(/do not directly overlap/i);
-    expect(result.body).toContain(SENDER_NAME);
+    // Top 2 are skills (20) and sector (20); city (15) and education (15) shared sentences are NOT included
+    expect(result.body).toContain("tech stack");
+    expect(result.body).toContain("target sector (Fintech)");
+    expect(result.body).not.toContain("My preferred city (Bengaluru)");
+    expect(result.body).not.toContain("shares an institution");
+
+    // Every fact in factsUsed must actually appear in body, and unconfirmed facts never appear
+    const bodyLower = result.body.toLowerCase();
+    for (const ref of result.factsUsed) {
+      if (ref.id === "r:person.name") {
+        expect(bodyLower).toContain("aarav");
+      } else if (ref.id === "r:company.tech_stack") {
+        expect(bodyLower).toContain("typescript");
+      } else {
+        expect(bodyLower).toContain(ref.value.toLowerCase());
+      }
+      expect(ref.id).not.toBe("u:uf-unconfirmed");
+    }
+    expect(result.factsUsed.some((f) => f.id === "u:uf-4")).toBe(false);
+    expect(result.factsUsed.some((f) => f.id === "r:company.city")).toBe(false);
     expect(countWords(result.body)).toBeGreaterThanOrEqual(MIN_DRAFT_WORDS);
     expect(countWords(result.body)).toBeLessThanOrEqual(MAX_DRAFT_WORDS);
+  });
+
+  it("allows a shorter email without padding and flags tooFewFacts when facts are sparse", async () => {
+    const sparseFounder: FounderProfileDetailDto = {
+      ...founderDetail,
+      companyOneLineProduct: null,
+      companyTechStack: null,
+      companyCity: null,
+      companySector: null,
+      personBackground: null,
+      personExperience: null,
+      personEducation: null,
+      score: 0,
+      reasons: [],
+    };
+
+    const result = await generateGroundedDraft({
+      founder: sparseFounder,
+      confirmedUserFacts: [confirmedFacts[0]!],
+      senderName: SENDER_NAME,
+      targetRole: "Backend Intern",
+      defaultAsk: "Ask for a 15-minute chat",
+      provider: new NoopLlmProvider(),
+    });
+
+    expect(result.lowOverlap).toBe(true);
+    expect(result.tooFewFacts).toBe(true);
+    expect(countWords(result.body)).toBeLessThan(MIN_DRAFT_WORDS);
+    expect(result.notice).toMatch(/under 80 words/i);
+    expect(result.body).toContain(SENDER_NAME);
   });
 });

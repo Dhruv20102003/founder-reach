@@ -26,6 +26,7 @@ export interface OutreachRepo {
       factsUsed: StoredDraftFactRef[];
       generator: DraftGenerator;
       lowOverlap: boolean;
+      tooFewFacts?: boolean;
       notice?: string;
     }
   ): Promise<DraftDto>;
@@ -47,7 +48,7 @@ export interface OutreachRepo {
 
 function toDraftDto(
   row: typeof drafts.$inferSelect,
-  extras: { lowOverlap?: boolean; notice?: string } = {}
+  extras: { lowOverlap?: boolean; tooFewFacts?: boolean; notice?: string } = {}
 ): DraftDto {
   return {
     id: row.id,
@@ -60,6 +61,7 @@ function toDraftDto(
     edited: row.edited,
     wordCount: countWords(row.body),
     lowOverlap: extras.lowOverlap ?? false,
+    ...(extras.tooFewFacts ? { tooFewFacts: true } : {}),
     ...(extras.notice ? { notice: extras.notice } : {}),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -188,6 +190,7 @@ export function createOutreachRepo(
 
       return toDraftDto(created!, {
         lowOverlap: input.lowOverlap,
+        tooFewFacts: input.tooFewFacts,
         notice: input.notice,
       });
     },

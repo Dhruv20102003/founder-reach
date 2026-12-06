@@ -179,6 +179,14 @@ export function DraftAndTestSendPanel({
         </div>
       )}
 
+      {draft?.tooFewFacts && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <strong>Short draft notice:</strong> Fewer than 80 words because only
+          a small set of confirmed facts is available. Add more confirmed facts
+          in Step 1 if you want additional detail (no filler claims are added).
+        </div>
+      )}
+
       {error && (
         <div
           role="alert"

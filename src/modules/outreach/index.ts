@@ -13,12 +13,15 @@ export {
 export {
   MAX_DRAFT_WORDS,
   MIN_DRAFT_WORDS,
+  assembleDeterministicDraft,
+  buildDefaultSubjectAndAsk,
   buildGroundedFactMap,
   buildTemplateDraft,
   countWords,
+  selectTopReasons,
 } from "./template";
 
-export { generateGroundedDraft, validateAiDraftOutput } from "./generator";
+export { generateGroundedDraft, validateAiAskOutput } from "./generator";
 
 export {
   createOrRegenerateDraft,

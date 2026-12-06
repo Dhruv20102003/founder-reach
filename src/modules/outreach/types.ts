@@ -14,6 +14,7 @@ export interface DraftDto {
   edited: boolean;
   wordCount: number;
   lowOverlap: boolean;
+  tooFewFacts?: boolean;
   notice?: string;
   updatedAt: string;
 }
