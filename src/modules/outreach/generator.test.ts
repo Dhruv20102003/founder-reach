@@ -4,7 +4,13 @@ import type { ProfileFactDto } from "@/modules/profile";
 import { NoopLlmProvider } from "@/platform/ai/openai-compatible";
 import { LlmProviderError, type LlmProvider } from "@/platform/ai/provider";
 import { generateGroundedDraft, validateAiAskOutput } from "./generator";
-import { MAX_DRAFT_WORDS, MIN_DRAFT_WORDS, countWords } from "./template";
+import {
+  MAX_DRAFT_WORDS,
+  MIN_DRAFT_WORDS,
+  countWords,
+  formatInlinePhrase,
+  possessive,
+} from "./template";
 
 const SENDER_NAME = "Kiran Sample";
 
@@ -232,7 +238,7 @@ describe("deterministic intro/shared-points + AI subject/ask validation", () => 
     expect(fallback.notice).toContain("429");
   });
 
-  it("uses at most 2 strongest shared points and lists only facts present in final text", async () => {
+  it("writes naturally without internal phrases or data dumps, uses top 1-2 shared points, and stays 60-100 words", async () => {
     const result = await generateGroundedDraft({
       founder: founderDetail,
       confirmedUserFacts: confirmedFacts,
@@ -242,13 +248,26 @@ describe("deterministic intro/shared-points + AI subject/ask validation", () => 
       provider: new NoopLlmProvider(),
     });
 
-    // Top 2 are skills (20) and sector (20); city (15) and education (15) shared sentences are NOT included
-    expect(result.body).toContain("tech stack");
-    expect(result.body).toContain("target sector (Fintech)");
-    expect(result.body).not.toContain("My preferred city (Bengaluru)");
-    expect(result.body).not.toContain("shares an institution");
+    // No internal field/prompt jargon
+    expect(result.body).not.toMatch(
+      /\b(confirmed skills|stored profile notes|tech stack lists|in its tech stack|target sector|preferred city|shares an institution|overlaps with your experience|stated interest)\b/i
+    );
 
-    // Every fact in factsUsed must actually appear in body, and unconfirmed facts never appear
+    // Top 2 are skills (20) and sector (20); city (15) and education (15) shared sentences are NOT included
+    expect(result.body).toContain("TypeScript and PostgreSQL");
+    expect(result.body.toLowerCase()).toContain("fintech");
+    expect(result.body).not.toContain("Bengaluru");
+
+    // Only ONE short sender line (strongest project, not all education + experience + skills)
+    expect(result.body).toContain("open-source UPI reconciliation CLI");
+    expect(result.body).not.toContain("IIT Bombay");
+    expect(result.body).not.toContain("FinOps Studio");
+
+    // Possessive fixes ("Sample Fintech Labs'" not "Labs's")
+    expect(result.body).toContain("Sample Fintech Labs'");
+    expect(result.body).not.toContain("Sample Fintech Labs's");
+
+    // Every fact in factsUsed appears in final body, and unconfirmed facts never appear
     const bodyLower = result.body.toLowerCase();
     for (const ref of result.factsUsed) {
       if (ref.id === "r:person.name") {
@@ -261,9 +280,67 @@ describe("deterministic intro/shared-points + AI subject/ask validation", () => 
       expect(ref.id).not.toBe("u:uf-unconfirmed");
     }
     expect(result.factsUsed.some((f) => f.id === "u:uf-4")).toBe(false);
+    expect(result.factsUsed.some((f) => f.id === "u:uf-5")).toBe(false);
+    expect(result.factsUsed.some((f) => f.id === "u:uf-6")).toBe(false);
     expect(result.factsUsed.some((f) => f.id === "r:company.city")).toBe(false);
     expect(countWords(result.body)).toBeGreaterThanOrEqual(MIN_DRAFT_WORDS);
     expect(countWords(result.body)).toBeLessThanOrEqual(MAX_DRAFT_WORDS);
+  });
+
+  it("handles possessives, inline capitalization, weak matches honestly, and 3 deterministic variants by personId", async () => {
+    expect(possessive("Sample Fintech Labs")).toBe("Sample Fintech Labs'");
+    expect(possessive("Demo Logistics AI")).toBe("Demo Logistics AI's");
+    expect(formatInlinePhrase("Route optimization software for fleets.")).toBe(
+      "route optimization software for fleets"
+    );
+    expect(formatInlinePhrase("UPI reconciliation API for small merchants")).toBe(
+      "UPI reconciliation API for small merchants"
+    );
+
+    // Three different personIds produce deterministic, distinct phrasing across variants
+    const ids = ["person-alpha", "person-beta", "person-gamma"];
+    const bodies = await Promise.all(
+      ids.map((personId) =>
+        generateGroundedDraft({
+          founder: { ...founderDetail, personId },
+          confirmedUserFacts: confirmedFacts,
+          senderName: SENDER_NAME,
+          targetRole: "Backend Intern",
+          defaultAsk: "Ask for a 15-minute chat",
+          provider: new NoopLlmProvider(),
+        })
+      )
+    );
+    const repeat = await generateGroundedDraft({
+      founder: { ...founderDetail, personId: "person-alpha" },
+      confirmedUserFacts: confirmedFacts,
+      senderName: SENDER_NAME,
+      targetRole: "Backend Intern",
+      defaultAsk: "Ask for a 15-minute chat",
+      provider: new NoopLlmProvider(),
+    });
+    expect(bodies[0]!.body).toBe(repeat.body);
+    expect(new Set(bodies.map((b) => b.body)).size).toBeGreaterThanOrEqual(2);
+
+    // Weak match: honest note referencing product cleanly without fake connection
+    const weakMatch = await generateGroundedDraft({
+      founder: {
+        ...founderDetail,
+        personId: "p-weak",
+        companyName: "Demo Logistics AI",
+        companyOneLineProduct: "Route optimization software for regional fleets",
+        reasons: [],
+        score: 0,
+      },
+      confirmedUserFacts: [confirmedFacts[6]!],
+      senderName: SENDER_NAME,
+      targetRole: "Backend Intern",
+      defaultAsk: "Ask for a 15-minute chat",
+      provider: new NoopLlmProvider(),
+    });
+    expect(weakMatch.lowOverlap).toBe(true);
+    expect(weakMatch.body).toContain("route optimization software for regional fleets");
+    expect(weakMatch.body).not.toMatch(/\b(our profiles do not show|confirmed skills|stored profile notes)\b/i);
   });
 
   it("allows a shorter email without padding and flags tooFewFacts when facts are sparse", async () => {
@@ -292,7 +369,7 @@ describe("deterministic intro/shared-points + AI subject/ask validation", () => 
     expect(result.lowOverlap).toBe(true);
     expect(result.tooFewFacts).toBe(true);
     expect(countWords(result.body)).toBeLessThan(MIN_DRAFT_WORDS);
-    expect(result.notice).toMatch(/under 80 words/i);
+    expect(result.notice).toMatch(/under 60 words/i);
     expect(result.body).toContain(SENDER_NAME);
   });
 });

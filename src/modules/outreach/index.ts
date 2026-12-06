@@ -18,6 +18,9 @@ export {
   buildGroundedFactMap,
   buildTemplateDraft,
   countWords,
+  formatInlinePhrase,
+  pickVariantIndex,
+  possessive,
   selectTopReasons,
 } from "./template";
 

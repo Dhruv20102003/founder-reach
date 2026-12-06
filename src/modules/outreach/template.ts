@@ -2,13 +2,67 @@ import type { FounderProfileDetailDto, SignalMatchResult } from "@/modules/match
 import type { ProfileFactDto } from "@/modules/profile";
 import type { StoredDraftFactRef } from "./schema";
 
-export const MIN_DRAFT_WORDS = 80;
-export const MAX_DRAFT_WORDS = 130;
+export const MIN_DRAFT_WORDS = 60;
+export const MAX_DRAFT_WORDS = 100;
 
 export function countWords(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
   return trimmed.split(/\s+/).length;
+}
+
+export function pickVariantIndex(seed: string, variantCount: number): number {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % variantCount;
+}
+
+export function possessive(name: string): string {
+  const clean = name.trim();
+  if (!clean) return "";
+  return /s$/i.test(clean) ? `${clean}'` : `${clean}'s`;
+}
+
+export function formatInlinePhrase(raw: string): string {
+  const clean = raw.trim().replace(/[.]+$/, "").trim();
+  if (!clean) return "";
+  const firstToken = clean.split(/\s+/)[0] ?? "";
+  const alphaOnly = firstToken.replace(/^[^A-Za-z]+|[^A-Za-z-]+$/g, "");
+  // Keep acronyms/branded mixed-case (e.g. "UPI", "SaaS", "FinOps", "IIT") intact;
+  // lowercase ordinary Title-case leading words so inline clauses read naturally.
+  if (/^[A-Z][a-z-]+$/.test(alphaOnly)) {
+    const idx = clean.indexOf(alphaOnly);
+    if (idx >= 0) {
+      return (
+        clean.slice(0, idx) +
+        clean.charAt(idx).toLowerCase() +
+        clean.slice(idx + 1)
+      );
+    }
+  }
+  return clean;
+}
+
+function indefiniteArticle(phrase: string): "a" | "an" {
+  const clean = phrase.trim().replace(/^["']/, "");
+  if (!clean) return "a";
+  if (/^[FHLMNRSXAEIO][A-Z0-9-]{1,}\b/.test(clean) && !/^U/i.test(clean)) {
+    return "an";
+  }
+  if (/^(?:ui|ux|user|uni|eu|one)\b/i.test(clean)) {
+    return "a";
+  }
+  return /^[aeiou]/i.test(clean) ? "an" : "a";
+}
+
+function joinNaturally(items: string[]): string {
+  if (items.length === 0) return "";
+  if (items.length === 1) return items[0]!;
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
 
 export function buildGroundedFactMap(
@@ -84,7 +138,8 @@ function buildSharedPointSegment(
   reason: SignalMatchResult,
   founder: FounderProfileDetailDto,
   factById: Map<string, ProfileFactDto>,
-  factMap: Map<string, StoredDraftFactRef>
+  factMap: Map<string, StoredDraftFactRef>,
+  variantOffset: number
 ): RenderedSegment | null {
   const matchedUserFacts = reason.evidenceFactIds
     .map((id) => factById.get(id))
@@ -97,20 +152,35 @@ function buildSharedPointSegment(
     .map((field) => `r:${field}`)
     .filter((id) => factMap.has(id));
 
+  const variant =
+    (pickVariantIndex(founder.personId, 3) + variantOffset) % 3;
+  const companyPossessive = possessive(founder.companyName);
+
   if (reason.signalId === "skills") {
-    const skillList = matchedUserFacts.map((f) => f.value).join(", ");
+    const skillsList = joinNaturally(matchedUserFacts.map((f) => f.value));
     if (
       recipientFactIds.includes("r:company.tech_stack") &&
       founder.companyTechStack
     ) {
+      const patterns = [
+        `I saw that you use ${skillsList} at ${founder.companyName}, which matches my skills.`,
+        `I noticed ${founder.companyName} works with ${skillsList}, and that overlaps with my skills.`,
+        `Noticed you use ${skillsList} at ${founder.companyName} — that fits well with my background.`,
+      ];
       return {
-        text: `${founder.companyName} lists ${founder.companyTechStack} in its tech stack, and my confirmed skills include ${skillList}.`,
+        text: patterns[variant]!,
         factIds: ["r:company.name", "r:company.tech_stack", ...userFactIds],
       };
     }
     if (founder.companyOneLineProduct) {
+      const inlineProduct = formatInlinePhrase(founder.companyOneLineProduct);
+      const patterns = [
+        `I saw ${founder.companyName} focuses on ${inlineProduct}, and I have skills in ${skillsList}.`,
+        `${companyPossessive} focus on ${inlineProduct} pairs well with my skills in ${skillsList}.`,
+        `Noticed ${founder.companyName} works on ${inlineProduct}, where my skills in ${skillsList} fit well.`,
+      ];
       return {
-        text: `My confirmed skills include ${skillList}, which matches ${founder.companyName}'s product (${founder.companyOneLineProduct}).`,
+        text: patterns[variant]!,
         factIds: [
           "r:company.name",
           "r:company.one_line_product",
@@ -122,29 +192,55 @@ function buildSharedPointSegment(
   }
 
   if (reason.signalId === "sector" && founder.companySector) {
+    const inlineSector = formatInlinePhrase(founder.companySector);
+    const patterns = [
+      `I am especially interested in ${inlineSector}, so ${companyPossessive} work caught my eye.`,
+      `I am focusing on ${inlineSector} roles, which drew me to ${founder.companyName}.`,
+      `${founder.companyName} stood out to me because I want to work in ${inlineSector}.`,
+    ];
     return {
-      text: `My target sector (${matchedUserFacts[0]!.value}) matches ${founder.companyName}'s sector (${founder.companySector}).`,
+      text: patterns[variant]!,
       factIds: ["r:company.name", "r:company.sector", ...userFactIds],
     };
   }
 
   if (reason.signalId === "city" && founder.companyCity) {
+    const city = founder.companyCity.trim();
+    const patterns = [
+      `I am looking for roles in ${city}, where ${founder.companyName} is based.`,
+      `Since I am targeting ${city}, ${founder.companyName} being there caught my attention.`,
+      `${founder.companyName} being based in ${city} also fits where I want to work.`,
+    ];
     return {
-      text: `My preferred city (${matchedUserFacts[0]!.value}) matches ${founder.companyName}'s location (${founder.companyCity}).`,
+      text: patterns[variant]!,
       factIds: ["r:company.name", "r:company.city", ...userFactIds],
     };
   }
 
   if (reason.signalId === "education" && founder.personEducation) {
+    const userEdu = matchedUserFacts[0]!.value;
+    const founderEdu = founder.personEducation;
+    const patterns = [
+      `I noticed we share a school connection through ${founderEdu} and my studies at ${userEdu}.`,
+      `Seeing a fellow ${founderEdu} connection alongside my background at ${userEdu} stood out.`,
+      `With my background at ${userEdu} and your time at ${founderEdu}, we share an academic connection.`,
+    ];
     return {
-      text: `My education (${matchedUserFacts[0]!.value}) shares an institution with your education (${founder.personEducation}).`,
+      text: patterns[variant]!,
       factIds: ["r:person.education", ...userFactIds],
     };
   }
 
   if (reason.signalId === "company" && founder.personExperience) {
+    const userExp = matchedUserFacts[0]!.value;
+    const founderExp = founder.personExperience;
+    const patterns = [
+      `I saw you spent time at ${founderExp}, and my background includes ${userExp}.`,
+      `We share a past company tie through ${founderExp} and my time at ${userExp}.`,
+      `Noticed ${founderExp} in your background; mine includes ${userExp} too.`,
+    ];
     return {
-      text: `My background (${matchedUserFacts[0]!.value}) overlaps with your experience (${founder.personExperience}).`,
+      text: patterns[variant]!,
       factIds: ["r:person.experience", ...userFactIds],
     };
   }
@@ -156,8 +252,21 @@ function buildSharedPointSegment(
     const recipientKey = founder.companyOneLineProduct
       ? "r:company.one_line_product"
       : "r:company.sector";
+    const inlineDetail = formatInlinePhrase(targetDetail);
+    const inlineInterest = formatInlinePhrase(matchedUserFacts[0]!.value);
+    const patterns = founder.companyOneLineProduct
+      ? [
+          `Because of my work on ${inlineInterest}, ${companyPossessive} ${inlineDetail} stood out.`,
+          `I saw ${founder.companyName} works on ${inlineDetail}, which relates closely to ${inlineInterest}.`,
+          `${companyPossessive} focus on ${inlineDetail} ties directly to ${inlineInterest}.`,
+        ]
+      : [
+          `Because of my work on ${inlineInterest}, ${founder.companyName} in ${inlineDetail} stood out.`,
+          `I saw ${founder.companyName} works in ${inlineDetail}, which relates closely to ${inlineInterest}.`,
+          `${founder.companyName} in ${inlineDetail} ties directly to ${inlineInterest}.`,
+        ];
     return {
-      text: `My stated interest (${matchedUserFacts[0]!.value}) overlaps with ${founder.companyName}'s focus (${targetDetail}).`,
+      text: patterns[variant]!,
       factIds: ["r:company.name", recipientKey, ...userFactIds],
     };
   }
@@ -182,8 +291,75 @@ export function buildDefaultSubjectAndAsk(params: {
     params.roleFactValue?.trim() ||
     "internship";
   return {
-    subject: `${params.companyName} — ${rolePhrase} inquiry`.slice(0, 120),
-    ask: `Would you have 15 minutes for a brief call to discuss whether ${params.companyName} has a ${rolePhrase} opening?`,
+    subject: `${params.companyName} — ${rolePhrase} chat`.slice(0, 120),
+    ask: `Would you have 15 minutes for a quick chat about ${rolePhrase} opportunities at ${params.companyName}?`,
+  };
+}
+
+function buildSenderIntroSegment(params: {
+  cleanSender: string;
+  rolePhrase: string | null;
+  roleFactId?: string;
+  highlightFact?: ProfileFactDto;
+  factMap: Map<string, StoredDraftFactRef>;
+}): RenderedSegment {
+  const { cleanSender, rolePhrase, roleFactId, highlightFact, factMap } = params;
+  const factIds: string[] = [];
+  if (factMap.has("u:sender_name")) factIds.push("u:sender_name");
+  if (roleFactId) factIds.push(`u:${roleFactId}`);
+
+  const roleClause = rolePhrase
+    ? `looking for ${indefiniteArticle(rolePhrase)} ${rolePhrase} role`
+    : null;
+
+  if (highlightFact) {
+    factIds.push(`u:${highlightFact.id}`);
+    const hlPhrase =
+      highlightFact.type === "project"
+        ? `and one of my projects is ${formatInlinePhrase(highlightFact.value)}`
+        : highlightFact.type === "company"
+          ? `with experience at ${highlightFact.value}`
+          : `with a background at ${highlightFact.value}`;
+
+    const text = roleClause
+      ? `I am ${cleanSender}, ${roleClause}, ${hlPhrase}.`
+      : `I am ${cleanSender}, ${hlPhrase}.`;
+    return { text, factIds };
+  }
+
+  return {
+    text: roleClause
+      ? `I am ${cleanSender}, and I am ${roleClause}.`
+      : `My name is ${cleanSender}.`,
+    factIds,
+  };
+}
+
+function buildWeakMatchSegment(founder: FounderProfileDetailDto): RenderedSegment {
+  const variant = pickVariantIndex(founder.personId, 3);
+  const companyPossessive = possessive(founder.companyName);
+
+  if (founder.companyOneLineProduct) {
+    const inlineProduct = formatInlinePhrase(founder.companyOneLineProduct);
+    const patterns = [
+      `My background does not overlap directly with ${founder.companyName}, but your ${inlineProduct} interests me.`,
+      `We do not share direct overlap on paper, though ${companyPossessive} ${inlineProduct} caught my interest.`,
+      `While I do not have a direct match with ${founder.companyName}, I would like to learn about your ${inlineProduct}.`,
+    ];
+    return {
+      text: patterns[variant]!,
+      factIds: ["r:company.name", "r:company.one_line_product"],
+    };
+  }
+
+  const patterns = [
+    `My background does not overlap directly with ${founder.companyName}, though I would still like to learn about your work.`,
+    `Even without a direct overlap in my background, ${founder.companyName} caught my interest.`,
+    `While we do not share a direct overlap on paper, I am interested in learning more about ${founder.companyName}.`,
+  ];
+  return {
+    text: patterns[variant]!,
+    factIds: ["r:company.name"],
   };
 }
 
@@ -216,95 +392,75 @@ export function assembleDeterministicDraft(params: {
   const founderFirst = firstName(founder.personName);
   const roleFact = confirmedUserFacts.find((f) => f.type === "role");
   const rolePhrase = targetRole?.trim() || roleFact?.value || null;
+  const matchedRoleFactId =
+    roleFact && rolePhrase === roleFact.value ? roleFact.id : undefined;
 
   const factById = new Map(
     confirmedUserFacts.filter((f) => f.confirmed).map((f) => [f.id, f])
   );
 
-  // Greeting + fixed intro pattern (no dates, frequency, or unstored achievements)
   const greeting: RenderedSegment = {
     text: `Hi ${founderFirst},`,
     factIds: ["r:person.name"],
   };
 
-  const intro: RenderedSegment = {
-    text: rolePhrase
-      ? `My name is ${cleanSender}, and I am looking for a ${rolePhrase} role.`
-      : `My name is ${cleanSender}.`,
-    factIds: [
-      ...(factMap.has("u:sender_name") ? ["u:sender_name"] : []),
-      ...(roleFact && rolePhrase === roleFact.value ? [`u:${roleFact.id}`] : []),
-    ],
-  };
-
-  // Up to 2 strongest shared points using fixed sentence patterns
+  // Top 1-2 shared points using natural deterministic variants
   const topReasons = selectTopReasons(founder.reasons, 2);
   const sharedSegments: RenderedSegment[] = [];
-  for (const reason of topReasons) {
-    const seg = buildSharedPointSegment(reason, founder, factById, factMap);
+  for (let i = 0; i < topReasons.length; i++) {
+    const seg = buildSharedPointSegment(
+      topReasons[i]!,
+      founder,
+      factById,
+      factMap,
+      i
+    );
     if (seg) sharedSegments.push(seg);
   }
   const lowOverlap = sharedSegments.length === 0;
+  const sharedFactIds = new Set(sharedSegments.flatMap((s) => s.factIds));
 
-  const companySegment: RenderedSegment = founder.companyOneLineProduct
-    ? {
-        text: lowOverlap
-          ? `Our profiles do not show a direct overlap, so I am writing based on ${founder.companyName}'s work on ${founder.companyOneLineProduct}.`
-          : `I read about ${founder.companyName}'s work on ${founder.companyOneLineProduct}.`,
-        factIds: ["r:company.name", "r:company.one_line_product"],
-      }
-    : {
-        text: lowOverlap
-          ? `Our profiles do not show a direct overlap, so I am writing directly to learn about ${founder.companyName}.`
-          : `I read about ${founder.companyName}.`,
-        factIds: ["r:company.name"],
-      };
-
-  // Optional factual background segments (strictly from confirmed stored facts)
-  const optionalSegments: RenderedSegment[] = [];
-  const eduFact = confirmedUserFacts.find((f) => f.type === "education");
-  const companyFact = confirmedUserFacts.find((f) => f.type === "company");
-  const skillFacts = confirmedUserFacts
-    .filter((f) => f.type === "skill")
-    .slice(0, 3);
-  const projectFact = confirmedUserFacts.find((f) => f.type === "project");
-  const alreadyCitedIds = new Set(
-    sharedSegments.flatMap((s) => s.factIds)
+  // Choose at most ONE short highlight (project > experience > education) not already in sharedSegments
+  const projectFact = confirmedUserFacts.find(
+    (f) => f.type === "project" && !sharedFactIds.has(`u:${f.id}`)
   );
-
-  if (eduFact && !alreadyCitedIds.has(`u:${eduFact.id}`)) {
-    optionalSegments.push({
-      text: `My education includes ${eduFact.value}.`,
-      factIds: [`u:${eduFact.id}`],
-    });
-  }
-  if (companyFact && !alreadyCitedIds.has(`u:${companyFact.id}`)) {
-    optionalSegments.push({
-      text: `My experience includes ${companyFact.value}.`,
-      factIds: [`u:${companyFact.id}`],
-    });
-  }
-  const remainingSkills = skillFacts.filter(
-    (s) => !alreadyCitedIds.has(`u:${s.id}`)
+  const companyFact = confirmedUserFacts.find(
+    (f) => f.type === "company" && !sharedFactIds.has(`u:${f.id}`)
   );
-  if (remainingSkills.length > 0) {
-    optionalSegments.push({
-      text: `My skills include ${remainingSkills.map((s) => s.value).join(", ")}.`,
-      factIds: remainingSkills.map((s) => `u:${s.id}`),
-    });
-  }
-  if (projectFact && !alreadyCitedIds.has(`u:${projectFact.id}`)) {
-    optionalSegments.push({
-      text: `One project in my background is ${projectFact.value}.`,
-      factIds: [`u:${projectFact.id}`],
-    });
-  }
-  if (founder.personBackground && !lowOverlap) {
-    optionalSegments.push({
-      text: `Your stored profile notes: ${founder.personBackground}.`,
-      factIds: ["r:person.background"],
-    });
-  }
+  const eduFact = confirmedUserFacts.find(
+    (f) => f.type === "education" && !sharedFactIds.has(`u:${f.id}`)
+  );
+  const bestHighlight = projectFact ?? companyFact ?? eduFact;
+
+  const introWithHighlight = buildSenderIntroSegment({
+    cleanSender,
+    rolePhrase,
+    roleFactId: matchedRoleFactId,
+    highlightFact: bestHighlight,
+    factMap,
+  });
+  const introRoleOnly = buildSenderIntroSegment({
+    cleanSender,
+    rolePhrase,
+    roleFactId: matchedRoleFactId,
+    factMap,
+  });
+
+  // Natural product context line (only when helpful and not already stated in sharedSegments)
+  const companyAlreadyMentionedWithProduct = sharedFactIds.has(
+    "r:company.one_line_product"
+  );
+  const companyContextSegment: RenderedSegment | null =
+    !lowOverlap &&
+    founder.companyOneLineProduct &&
+    !companyAlreadyMentionedWithProduct
+      ? {
+          text: `I read about ${possessive(founder.companyName)} ${formatInlinePhrase(founder.companyOneLineProduct)}.`,
+          factIds: ["r:company.name", "r:company.one_line_product"],
+        }
+      : null;
+
+  const weakMatchSegment = lowOverlap ? buildWeakMatchSegment(founder) : null;
 
   const askSegment: RenderedSegment = {
     text: ask.trim(),
@@ -318,58 +474,50 @@ export function assembleDeterministicDraft(params: {
     factIds: factMap.has("u:sender_name") ? ["u:sender_name"] : [],
   };
 
-  const selectedOptional: RenderedSegment[] = [];
-  const renderCandidate = (opts: RenderedSegment[]) => {
-    const middleLines = [
-      companySegment.text,
-      ...sharedSegments.map((s) => s.text),
-      ...opts.map((s) => s.text),
-    ];
-    return [
+  const renderFrom = (
+    intro: RenderedSegment,
+    includeCompanyContext: boolean
+  ) => {
+    const middleParts = lowOverlap
+      ? [weakMatchSegment!]
+      : [
+          ...(includeCompanyContext && companyContextSegment
+            ? [companyContextSegment]
+            : []),
+          ...sharedSegments,
+        ];
+
+    const body = [
       greeting.text,
       intro.text,
-      middleLines.join(" "),
+      middleParts.map((m) => m.text).join(" "),
       askSegment.text,
       signOff.text,
-    ].join("\n\n");
-  };
+    ]
+      .filter(Boolean)
+      .join("\n\n");
 
-  for (const seg of optionalSegments) {
-    const next = [...selectedOptional, seg];
-    if (countWords(renderCandidate(next)) <= MAX_DRAFT_WORDS) {
-      selectedOptional.push(seg);
-    }
-  }
-
-  let body = renderCandidate(selectedOptional);
-  let activeSegments = [
-    greeting,
-    intro,
-    companySegment,
-    ...sharedSegments,
-    ...selectedOptional,
-    askSegment,
-    signOff,
-  ];
-
-  // If still > 130 words (e.g., very long stored fields), trim optional segments
-  while (
-    countWords(body) > MAX_DRAFT_WORDS &&
-    selectedOptional.length > 0
-  ) {
-    selectedOptional.pop();
-    body = renderCandidate(selectedOptional);
-    activeSegments = [
+    const activeSegments = [
       greeting,
       intro,
-      companySegment,
-      ...sharedSegments,
-      ...selectedOptional,
+      ...middleParts,
       askSegment,
       signOff,
     ];
+
+    return { body, activeSegments };
+  };
+
+  // Prefer keeping the single strongest highlight + company context as long as wordCount <= MAX_DRAFT_WORDS (100).
+  let chosen = renderFrom(introWithHighlight, true);
+  if (countWords(chosen.body) > MAX_DRAFT_WORDS && bestHighlight) {
+    chosen = renderFrom(introRoleOnly, true);
+  }
+  if (countWords(chosen.body) > MAX_DRAFT_WORDS && companyContextSegment) {
+    chosen = renderFrom(introRoleOnly, false);
   }
 
+  const { body, activeSegments } = chosen;
   const wordCount = countWords(body);
   const tooFewFacts = wordCount < MIN_DRAFT_WORDS;
 
@@ -389,12 +537,10 @@ export function assembleDeterministicDraft(params: {
         return bodyLower.includes(firstName(ref.value).toLowerCase());
       }
       if (ref.id === "r:company.tech_stack") {
-        return ref.value
-          .split(";")
-          .some((tok) => {
-            const clean = tok.trim().toLowerCase();
-            return clean.length > 0 && bodyLower.includes(clean);
-          });
+        return ref.value.split(";").some((tok) => {
+          const clean = tok.trim().toLowerCase();
+          return clean.length > 0 && bodyLower.includes(clean);
+        });
       }
       return bodyLower.includes(ref.value.toLowerCase());
     });

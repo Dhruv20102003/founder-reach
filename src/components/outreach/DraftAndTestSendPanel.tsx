@@ -37,7 +37,7 @@ export function DraftAndTestSendPanel({
     useState<TestSendResultDto | null>(null);
 
   const wordCount = countWords(body);
-  const isWordCountInRange = wordCount >= 80 && wordCount <= 130;
+  const isWordCountInRange = wordCount >= 60 && wordCount <= 100;
   const hasPlaceholder =
     PLACEHOLDER_CHECK_RE.test(subject) || PLACEHOLDER_CHECK_RE.test(body);
   const userFacts = (draft?.factsUsed ?? []).filter((f) => f.side === "user");
@@ -153,7 +153,7 @@ export function DraftAndTestSendPanel({
           </h2>
           <p className="text-xs text-slate-600">
             Grounded in your confirmed facts and {companyName} / {founderName}
-            &apos;s stored profile. Target length: 80–130 words with one clear
+            &apos;s stored profile. Target length: 60–100 words with one clear
             ask.
           </p>
         </div>
@@ -181,7 +181,7 @@ export function DraftAndTestSendPanel({
 
       {draft?.tooFewFacts && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <strong>Short draft notice:</strong> Fewer than 80 words because only
+          <strong>Short draft notice:</strong> Fewer than 60 words because only
           a small set of confirmed facts is available. Add more confirmed facts
           in Step 1 if you want additional detail (no filler claims are added).
         </div>
@@ -204,7 +204,7 @@ export function DraftAndTestSendPanel({
 
       {!draft && !subject && !body ? (
         <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
-          Click <strong>Generate Draft</strong> to create an 80–130 word cold
+          Click <strong>Generate Draft</strong> to create a 60–100 word cold
           email grounded in confirmed facts.
         </div>
       ) : (
@@ -240,7 +240,7 @@ export function DraftAndTestSendPanel({
                     isWordCountInRange ? "text-emerald-700" : "text-amber-700"
                   }`}
                 >
-                  {wordCount} words (target: 80–130)
+                  {wordCount} words (target: 60–100)
                 </span>
               </div>
               <textarea

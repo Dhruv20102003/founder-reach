@@ -185,7 +185,7 @@ export async function generateGroundedDraft(params: {
     if (extraNotice) notices.push(extraNotice);
     if (built.tooFewFacts) {
       notices.push(
-        "This draft is under 80 words because only a few confirmed facts are available. Add more confirmed facts in Step 1 if you want more detail."
+        "This draft is under 60 words because only a few confirmed facts are available. Add more confirmed facts in Step 1 if you want more detail."
       );
     }
 
