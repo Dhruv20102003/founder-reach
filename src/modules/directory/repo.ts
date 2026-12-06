@@ -44,6 +44,7 @@ export interface DirectoryRepo {
     pageSize: number;
     search?: string;
   }): Promise<{ items: AdminCompanyDto[]; total: number }>;
+  listCompanyNames(): Promise<string[]>;
   listPeople(params: {
     page: number;
     pageSize: number;
@@ -354,6 +355,14 @@ export function createDirectoryRepo(
         items: rows,
         total: Number(totalRow?.total ?? 0),
       };
+    },
+
+    async listCompanyNames() {
+      const rows = await db
+        .select({ name: companies.name })
+        .from(companies)
+        .orderBy(sql`lower(${companies.name})`);
+      return rows.map((row) => row.name);
     },
 
     async listPeople({ page, pageSize, search, city, sector }) {

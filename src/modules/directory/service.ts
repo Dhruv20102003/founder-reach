@@ -384,3 +384,26 @@ export async function runMxVerification(
     checkFailed,
   };
 }
+
+/**
+ * Returns plain company names from the kept startup directory for public display,
+ * stripping scraped page-title taglines (" | ...") and deduplicating case-insensitively.
+ */
+export async function listDirectoryCompanyNames(
+  repo: DirectoryRepo = createDirectoryRepo()
+): Promise<string[]> {
+  const rawNames = await repo.listCompanyNames();
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+
+  for (const raw of rawNames) {
+    const base = raw.split(" | ")[0]?.replace(/\s+/g, " ").trim() ?? "";
+    if (!base) continue;
+    const key = base.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cleaned.push(base);
+  }
+
+  return cleaned;
+}

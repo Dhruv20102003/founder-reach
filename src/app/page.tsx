@@ -1,5 +1,7 @@
 import { HomeExperience } from "@/components/home/HomeExperience";
 import { HowItWorksStepper } from "@/components/home/HowItWorksStepper";
+import { Marquee } from "@/components/motion/Marquee";
+import { listDirectoryCompanyNames } from "@/modules/directory";
 import { FACT_TYPES, getWorkspaceProfile } from "@/modules/profile";
 import { createLlmProvider } from "@/platform/ai/openai-compatible";
 import { findExistingWorkspaceId } from "@/platform/auth/workspace-session";
@@ -17,6 +19,13 @@ export default async function HomePage() {
     initialProfile = null;
   }
 
+  let companyNames: string[] = [];
+  try {
+    companyNames = await listDirectoryCompanyNames();
+  } catch {
+    companyNames = [];
+  }
+
   const aiConfigured = createLlmProvider().isConfigured();
 
   return (
@@ -24,7 +33,12 @@ export default async function HomePage() {
       initialProfile={initialProfile}
       aiConfigured={aiConfigured}
       factTypes={[...FACT_TYPES]}
-      howItWorksSlot={<HowItWorksStepper />}
+      howItWorksSlot={
+        <>
+          <Marquee items={companyNames} />
+          <HowItWorksStepper />
+        </>
+      }
     />
   );
 }

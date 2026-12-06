@@ -38,6 +38,7 @@ export {
   deletePerson,
   importDirectoryCsv,
   listCompaniesPaginated,
+  listDirectoryCompanyNames,
   listPeopleAdminPaginated,
   previewDirectoryCsv,
   runMxVerification,

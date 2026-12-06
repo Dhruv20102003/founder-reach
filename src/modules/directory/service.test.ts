@@ -8,6 +8,7 @@ import { pickNonEmpty, type DirectoryRepo } from "./repo";
 import {
   deleteCompany,
   deletePerson,
+  listDirectoryCompanyNames,
   runMxVerification,
 } from "./service";
 
@@ -18,6 +19,7 @@ function makeMockRepo(overrides: Partial<DirectoryRepo> = {}): DirectoryRepo {
     findEmailRecord: vi.fn(),
     upsertCsvRows: vi.fn(),
     listCompanies: vi.fn(),
+    listCompanyNames: vi.fn().mockResolvedValue([]),
     listPeople: vi.fn(),
     createCompany: vi.fn(),
     updateCompany: vi.fn(),
@@ -143,5 +145,21 @@ describe("directory service rules", () => {
       { id: "e3", mxStatus: "no_mx", nextStatus: undefined },
       { id: "e4", mxStatus: "check_failed", nextStatus: undefined },
     ]);
+  });
+
+  it("strips pipe taglines and deduplicates kept company names for public display", async () => {
+    const repo = makeMockRepo({
+      listCompanyNames: vi.fn().mockResolvedValue([
+        "Cactro",
+        "Cactro | India’s Fairest Technical Test | Trusted by 300+ Companies",
+        "  ",
+        "Zepto",
+        "zepto",
+        "GreyLabs AI",
+      ]),
+    });
+
+    const names = await listDirectoryCompanyNames(repo);
+    expect(names).toEqual(["Cactro", "Zepto", "GreyLabs AI"]);
   });
 });

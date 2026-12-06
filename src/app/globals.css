@@ -271,6 +271,46 @@ body {
   animation: fr-preview-swap 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* CSS-only continuous right-to-left directory marquee */
+.fr-marquee-wrapper {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+}
+
+.fr-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: fr-marquee-scroll var(--marquee-duration, 52s) linear infinite;
+}
+
+.fr-marquee-wrapper:hover .fr-marquee-track,
+.fr-marquee-wrapper:focus-within .fr-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes fr-marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fr-gradient-orb-a,
   .fr-gradient-orb-b,
@@ -289,5 +329,30 @@ body {
     transition: none !important;
     transform: none !important;
     opacity: 1 !important;
+  }
+
+  .fr-marquee-wrapper {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .fr-marquee-track {
+    width: 100%;
+    animation: none !important;
+    transform: none !important;
+    justify-content: center;
+  }
+
+  .fr-marquee-list {
+    flex-shrink: 1 !important;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 10px;
+  }
+
+  .fr-marquee-duplicate {
+    display: none;
   }
 }
