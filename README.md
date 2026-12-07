@@ -36,7 +36,7 @@ Fill in `.env.local`:
 | `AI_DAILY_USER_CAP` | Optional | Per-workspace daily AI call cap (default `25`) |
 | `ADMIN_LOGIN_HOURLY_CAP` | Optional | Per-IP hourly admin login attempt cap (default `10`) |
 
-> The app runs with **no AI key** (`AI_PROVIDER=none`): CV skill matching and grounded 80–130 word template email generation act as the automatic fallback.
+> The app runs with **no AI key** (`AI_PROVIDER=none`): CV skill matching and grounded 60-100 word template email generation act as the automatic fallback.
 
 ### 3. Database Migration
 
