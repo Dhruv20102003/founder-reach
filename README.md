@@ -69,7 +69,7 @@ Open `http://localhost:3000`.
 
 ## CSV Format
 
-See [template.csv](data/template.csv) and the clearly fictional [sample-directory.csv](data/sample-directory.csv).
+See [template.csv](data/template.csv) and the [sample directory](https://drive.google.com/file/d/13ReRALZmV5V0O2AuTBJMKZk-_s-DkcEU/view?usp=sharing).
 
 Required header columns (16 total):
 
